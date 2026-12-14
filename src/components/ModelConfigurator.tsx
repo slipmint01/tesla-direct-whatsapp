@@ -1,25 +1,27 @@
-import {FormEvent, useState} from 'react';
-import {Check, ChevronDown, ChevronUp, MessageCircle} from 'lucide-react';
+import {useMemo, useState} from 'react';
+import {Check, ChevronDown, ChevronUp, ExternalLink, MessageCircle} from 'lucide-react';
 import {
   buildWhatsAppMessage,
+  buildWhatsAppOrderUrl,
   formatCurrency,
   generateOrderRef,
   OrderDraft,
   TESLA_MODELS,
   TeslaModel,
 } from '../data/teslaModels';
+import {WhatsAppSettings} from '../services/whatsappSettings';
 import {ShowroomImage} from './ShowroomImage';
 
 interface ModelConfiguratorProps {
   selectedModelId: string;
   onSelectModelId: (modelId: string) => void;
-  onSubmitOrder: (order: OrderDraft) => void;
+  settings: WhatsAppSettings;
 }
 
 export function ModelConfigurator({
   selectedModelId,
   onSelectModelId,
-  onSubmitOrder,
+  settings,
 }: ModelConfiguratorProps) {
   const activeModel: TeslaModel =
     TESLA_MODELS.find((m) => m.id === selectedModelId) ?? TESLA_MODELS[0];
@@ -51,7 +53,6 @@ export function ModelConfigurator({
   const [deliveryCity, setDeliveryCity] = useState('');
   const [tradeInNote, setTradeInNote] = useState('');
   const [showPreview, setShowPreview] = useState(false);
-  const [errors, setErrors] = useState<{buyerName?: string; deliveryCity?: string}>({});
 
   const trimIndex = trimIndices[activeModel.id] ?? 0;
   const paintIndex = paintIndices[activeModel.id] ?? 0;
@@ -68,9 +69,12 @@ export function ModelConfigurator({
   );
   const totalMonthlyEst = activeTrim.monthlyEst + optionMonthlyDelta;
 
-  const previewDraft: OrderDraft = {
-    referenceId: 'TD-2026-PREVIEW',
+  const stableRef = useMemo(() => generateOrderRef(), [activeModel.id, activeTrim.id]);
+
+  const orderDraft: OrderDraft = {
+    referenceId: stableRef,
     source: 'configurator',
+    modelId: activeModel.id,
     modelName: activeModel.name,
     trimName: activeTrim.name,
     paintName: activePaint.name,
@@ -78,35 +82,13 @@ export function ModelConfigurator({
     paymentMode,
     totalPrice: totalCashPrice,
     monthlyEst: totalMonthlyEst,
-    buyerName: buyerName.trim() || 'Your Name',
-    deliveryCity: deliveryCity.trim() || 'Your City',
+    buyerName: buyerName.trim() || 'Direct Showroom Buyer',
+    deliveryCity: deliveryCity.trim() || 'To Be Confirmed in Chat',
     tradeInNote: tradeInNote.trim() || undefined,
   };
 
-  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const nextErrors: {buyerName?: string; deliveryCity?: string} = {};
-
-    if (buyerName.trim().length < 2) {
-      nextErrors.buyerName = 'Enter your name so our concierge can address your quote.';
-    }
-    if (deliveryCity.trim().length < 2) {
-      nextErrors.deliveryCity = 'Enter your delivery city or ZIP code.';
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
-    }
-
-    setErrors({});
-    onSubmitOrder({
-      ...previewDraft,
-      referenceId: generateOrderRef(),
-      buyerName: buyerName.trim(),
-      deliveryCity: deliveryCity.trim(),
-    });
-  }
+  const whatsappUrl = buildWhatsAppOrderUrl(orderDraft, settings);
+  const modelAcquisitionGuide = settings.modelGuides[activeModel.id];
 
   return (
     <section id="models" className="py-12 sm:py-16 lg:py-20 bg-[#F7F7F8]">
@@ -117,7 +99,7 @@ export function ModelConfigurator({
               01. Live Vehicle Configurator
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#111318] headline-balance">
-              Select your Tesla and send the spec to WhatsApp
+              Select your Tesla and order directly on WhatsApp
             </h2>
           </div>
 
@@ -191,16 +173,19 @@ export function ModelConfigurator({
                     </dd>
                   </div>
                 </dl>
+
+                <div className="mt-4 pt-4 border-t border-black/6 text-xs text-[#4A4F59] leading-relaxed">
+                  <span className="font-semibold text-[#111318]">
+                    How to get this {activeModel.name}:
+                  </span>{' '}
+                  {modelAcquisitionGuide}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Contiguous Purchase & WhatsApp Order Module */}
-          <form
-            onSubmit={handleFormSubmit}
-            noValidate
-            className="lg:col-span-5 bg-white rounded-2xl border border-black/8 p-5 sm:p-6 space-y-6"
-          >
+          {/* Contiguous Purchase & Direct WhatsApp Order Module */}
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-black/8 p-5 sm:p-6 space-y-6">
             {/* Payment Toggle */}
             <div className="flex items-center justify-between gap-4 pb-5 border-b border-black/8">
               <div>
@@ -361,7 +346,7 @@ export function ModelConfigurator({
               </div>
             </div>
 
-            {/* Buyer Quick Info */}
+            {/* Optional Buyer Details */}
             <div className="space-y-3 pt-4 border-t border-black/8">
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
@@ -369,22 +354,16 @@ export function ModelConfigurator({
                     htmlFor="buyer-name"
                     className="block text-xs font-medium text-[#373B45] mb-1"
                   >
-                    Full Name
+                    Your Name (Optional)
                   </label>
                   <input
                     id="buyer-name"
                     type="text"
                     value={buyerName}
-                    onChange={(e) => {
-                      setBuyerName(e.target.value);
-                      if (errors.buyerName) setErrors((prev) => ({...prev, buyerName: undefined}));
-                    }}
+                    onChange={(e) => setBuyerName(e.target.value)}
                     placeholder="Alex Morgan"
                     className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-black/15 bg-[#FAFAFB] text-sm text-[#111318] placeholder:text-[#8B919E] focus:outline-none focus:border-[#111318] focus:bg-white"
                   />
-                  {errors.buyerName && (
-                    <p className="text-xs text-[#B91C1C] mt-1">{errors.buyerName}</p>
-                  )}
                 </div>
 
                 <div>
@@ -392,23 +371,16 @@ export function ModelConfigurator({
                     htmlFor="delivery-city"
                     className="block text-xs font-medium text-[#373B45] mb-1"
                   >
-                    Delivery City
+                    Delivery City (Optional)
                   </label>
                   <input
                     id="delivery-city"
                     type="text"
                     value={deliveryCity}
-                    onChange={(e) => {
-                      setDeliveryCity(e.target.value);
-                      if (errors.deliveryCity)
-                        setErrors((prev) => ({...prev, deliveryCity: undefined}));
-                    }}
+                    onChange={(e) => setDeliveryCity(e.target.value)}
                     placeholder="Austin, TX"
                     className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-black/15 bg-[#FAFAFB] text-sm text-[#111318] placeholder:text-[#8B919E] focus:outline-none focus:border-[#111318] focus:bg-white"
                   />
-                  {errors.deliveryCity && (
-                    <p className="text-xs text-[#B91C1C] mt-1">{errors.deliveryCity}</p>
-                  )}
                 </div>
               </div>
 
@@ -437,7 +409,7 @@ export function ModelConfigurator({
                 onClick={() => setShowPreview((prev) => !prev)}
                 className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-[#4A4F59] hover:text-[#111318] cursor-pointer"
               >
-                <span>Preview WhatsApp order message</span>
+                <span>Preview WhatsApp message ({settings.displayPhone})</span>
                 {showPreview ? (
                   <ChevronUp className="w-4 h-4" aria-hidden="true" />
                 ) : (
@@ -446,19 +418,22 @@ export function ModelConfigurator({
               </button>
               {showPreview && (
                 <pre className="px-3.5 pb-3.5 text-xs font-mono text-[#373B45] whitespace-pre-wrap leading-relaxed border-t border-black/6 pt-3">
-                  {buildWhatsAppMessage(previewDraft)}
+                  {buildWhatsAppMessage(orderDraft, settings)}
                 </pre>
               )}
             </div>
 
-            <button
-              type="submit"
-              className="w-full min-h-[50px] px-5 py-3.5 rounded-xl bg-[#15803D] hover:bg-[#166534] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center justify-center gap-2.5 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D]"
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full min-h-[50px] px-5 py-3.5 rounded-xl bg-[#15803D] hover:bg-[#166534] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center justify-center gap-2.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D]"
             >
               <MessageCircle className="w-5 h-5" aria-hidden="true" />
               <span>Order {activeModel.name} on WhatsApp</span>
-            </button>
-          </form>
+              <ExternalLink className="w-4 h-4 opacity-80" aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </div>
     </section>

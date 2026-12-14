@@ -1,22 +1,23 @@
 import {useState} from 'react';
 import {MessageCircle} from 'lucide-react';
 import {
+  buildWhatsAppOrderUrl,
   formatCurrency,
   generateOrderRef,
   InventoryUnit,
-  OrderDraft,
   READY_INVENTORY,
   VehicleCategory,
 } from '../data/teslaModels';
+import {WhatsAppSettings} from '../services/whatsappSettings';
 import {ShowroomImage} from './ShowroomImage';
 
 interface InventorySectionProps {
-  onReserveUnit: (order: OrderDraft) => void;
+  settings: WhatsAppSettings;
 }
 
 const FILTER_OPTIONS: ('All' | VehicleCategory)[] = ['All', 'Sedan', 'SUV', 'Truck'];
 
-export function InventorySection({onReserveUnit}: InventorySectionProps) {
+export function InventorySection({settings}: InventorySectionProps) {
   const [categoryFilter, setCategoryFilter] = useState<'All' | VehicleCategory>('All');
 
   const filteredUnits =
@@ -24,21 +25,25 @@ export function InventorySection({onReserveUnit}: InventorySectionProps) {
       ? READY_INVENTORY
       : READY_INVENTORY.filter((unit) => unit.category === categoryFilter);
 
-  function handleReserve(unit: InventoryUnit) {
-    onReserveUnit({
-      referenceId: generateOrderRef(),
-      source: 'inventory',
-      modelName: unit.modelName,
-      trimName: unit.trimName,
-      paintName: unit.paintName,
-      interiorName: unit.interiorName,
-      paymentMode: 'Finance (72 mo)',
-      totalPrice: unit.price,
-      monthlyEst: unit.monthlyEst,
-      buyerName: 'Direct Buyer',
-      deliveryCity: unit.location.replace(' Hub', ''),
-      stockCode: unit.stockCode,
-    });
+  function getUnitWhatsAppUrl(unit: InventoryUnit): string {
+    return buildWhatsAppOrderUrl(
+      {
+        referenceId: generateOrderRef(),
+        source: 'inventory',
+        modelId: unit.modelId,
+        modelName: unit.modelName,
+        trimName: unit.trimName,
+        paintName: unit.paintName,
+        interiorName: unit.interiorName,
+        paymentMode: 'Finance (72 mo)',
+        totalPrice: unit.price,
+        monthlyEst: unit.monthlyEst,
+        buyerName: 'Direct Showroom Buyer',
+        deliveryCity: unit.location.replace(' Hub', ''),
+        stockCode: unit.stockCode,
+      },
+      settings
+    );
   }
 
   return (
@@ -143,14 +148,15 @@ export function InventorySection({onReserveUnit}: InventorySectionProps) {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleReserve(unit)}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#111318] hover:bg-[#15803D] active:scale-[0.98] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111318]"
+                <a
+                  href={getUnitWhatsAppUrl(unit)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#111318] hover:bg-[#15803D] active:scale-[0.98] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111318]"
                 >
                   <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Reserve</span>
-                </button>
+                  <span>Order</span>
+                </a>
               </div>
             </article>
           ))}

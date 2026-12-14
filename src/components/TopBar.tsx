@@ -1,10 +1,10 @@
 import {MessageCircle} from 'lucide-react';
 
 interface TopBarProps {
-  onQuickOrderClick: () => void;
+  quickOrderUrl: string;
 }
 
-export function TopBar({onQuickOrderClick}: TopBarProps) {
+export function TopBar({quickOrderUrl}: TopBarProps) {
   return (
     <header className="sticky top-0 z-40 h-14 md:h-16 bg-[#FFFFFF]/90 backdrop-blur-md border-b border-black/8">
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
@@ -46,14 +46,15 @@ export function TopBar({onQuickOrderClick}: TopBarProps) {
         </nav>
 
         <div className="flex items-center shrink-0">
-          <button
-            type="button"
-            onClick={onQuickOrderClick}
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#111318] hover:bg-[#232731] active:scale-[0.98] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E82127]"
+          <a
+            href={quickOrderUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#111318] hover:bg-[#232731] active:scale-[0.98] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E82127]"
           >
             <MessageCircle className="w-4 h-4 text-[#25D366]" aria-hidden="true" />
             <span>WhatsApp Order</span>
-          </button>
+          </a>
         </div>
       </div>
     </header>

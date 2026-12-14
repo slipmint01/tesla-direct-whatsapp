@@ -1,3 +1,9 @@
+import {
+  DEFAULT_WHATSAPP_SETTINGS,
+  ModelGuideKey,
+  WhatsAppSettings,
+} from '../services/whatsappSettings';
+
 export type VehicleCategory = 'Sedan' | 'SUV' | 'Truck';
 
 export interface TeslaTrim {
@@ -25,7 +31,7 @@ export interface InteriorOption {
 }
 
 export interface TeslaModel {
-  id: string;
+  id: ModelGuideKey;
   name: string;
   category: VehicleCategory;
   tagline: string;
@@ -38,7 +44,7 @@ export interface TeslaModel {
 export interface InventoryUnit {
   id: string;
   stockCode: string;
-  modelId: string;
+  modelId: ModelGuideKey;
   modelName: string;
   category: VehicleCategory;
   trimName: string;
@@ -59,6 +65,7 @@ export interface InventoryUnit {
 export interface OrderDraft {
   referenceId: string;
   source: 'configurator' | 'inventory' | 'test-drive';
+  modelId: ModelGuideKey;
   modelName: string;
   trimName: string;
   paintName: string;
@@ -72,9 +79,6 @@ export interface OrderDraft {
   stockCode?: string;
   scheduledSlot?: string;
 }
-
-export const WHATSAPP_CONCIERGE_NUMBER = '14158904210';
-export const WHATSAPP_DISPLAY_NUMBER = '+1 (415) 890-4210';
 
 export const HERO_SHOWROOM_IMAGE = '/src/assets/images/hero_tesla_flagship_1797266069730.jpg';
 
@@ -399,24 +403,33 @@ export function generateOrderRef(): string {
   return `TD-2026-${digits}`;
 }
 
-export function buildWhatsAppMessage(order: OrderDraft): string {
+export function buildWhatsAppMessage(
+  order: OrderDraft,
+  settings: WhatsAppSettings = DEFAULT_WHATSAPP_SETTINGS
+): string {
+  const modelGuide =
+    settings.modelGuides[order.modelId] || DEFAULT_WHATSAPP_SETTINGS.modelGuides[order.modelId];
+
   if (order.source === 'test-drive') {
     return [
-      `Hello Tesla Direct Concierge,`,
-      `I would like to schedule a private test drive.`,
+      `Hello ${settings.conciergeLabel},`,
+      `I would like to book a test drive and learn how to order a Tesla ${order.modelName}.`,
       ``,
       `Ref: ${order.referenceId}`,
       `Model: Tesla ${order.modelName} (${order.trimName})`,
       `Name: ${order.buyerName}`,
       `City: ${order.deliveryCity}`,
       order.scheduledSlot ? `Preferred Window: ${order.scheduledSlot}` : '',
+      ``,
+      `How to get this ${order.modelName}:`,
+      modelGuide,
     ]
       .filter(Boolean)
       .join('\n');
   }
 
   return [
-    `Hello Tesla Direct Concierge, I'd like to reserve this Tesla:`,
+    `Hello ${settings.conciergeLabel}, I'd like to order this Tesla:`,
     ``,
     `Order Ref: ${order.referenceId}`,
     order.stockCode ? `Stock Unit: ${order.stockCode}` : 'Build Type: Custom Allocation',
@@ -430,13 +443,20 @@ export function buildWhatsAppMessage(order: OrderDraft): string {
     `Delivery City: ${order.deliveryCity}`,
     order.tradeInNote ? `Trade-In: ${order.tradeInNote}` : '',
     ``,
-    `Please confirm VIN availability and next delivery steps.`,
+    `How to get this Tesla ${order.modelName}:`,
+    modelGuide,
+    ``,
+    `Please send VIN confirmation, reservation steps, and delivery timeline.`,
   ]
     .filter(Boolean)
     .join('\n');
 }
 
-export function buildWhatsAppOrderUrl(order: OrderDraft): string {
-  const message = buildWhatsAppMessage(order);
-  return `https://wa.me/${WHATSAPP_CONCIERGE_NUMBER}?text=${encodeURIComponent(message)}`;
+export function buildWhatsAppOrderUrl(
+  order: OrderDraft,
+  settings: WhatsAppSettings = DEFAULT_WHATSAPP_SETTINGS
+): string {
+  const digits = settings.whatsappDigits || DEFAULT_WHATSAPP_SETTINGS.whatsappDigits;
+  const message = buildWhatsAppMessage(order, settings);
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }

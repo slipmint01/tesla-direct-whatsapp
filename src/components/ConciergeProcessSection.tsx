@@ -1,9 +1,10 @@
-import {FormEvent, useState} from 'react';
-import {MessageCircle} from 'lucide-react';
-import {generateOrderRef, OrderDraft, TESLA_MODELS} from '../data/teslaModels';
+import {useState} from 'react';
+import {ExternalLink, MessageCircle} from 'lucide-react';
+import {buildWhatsAppOrderUrl, generateOrderRef, TESLA_MODELS} from '../data/teslaModels';
+import {ModelGuideKey, WhatsAppSettings} from '../services/whatsappSettings';
 
 interface ConciergeProcessSectionProps {
-  onSubmitTestDrive: (order: OrderDraft) => void;
+  settings: WhatsAppSettings;
 }
 
 const PROCESS_STEPS = [
@@ -13,9 +14,9 @@ const PROCESS_STEPS = [
       'Choose a custom build or an in-stock VIN with verified odometer readings and transparent out-the-door numbers.',
   },
   {
-    step: '02. One-Tap WhatsApp Brief',
+    step: '02. Direct WhatsApp Order',
     description:
-      'Send your pre-filled vehicle spec to a dedicated EV specialist. Trade-in valuations and financing approvals happen in the same thread.',
+      'Clicking Order opens WhatsApp directly with your selected Tesla configuration and exact steps to claim your allocation.',
   },
   {
     step: '03. Home Delivery in 48 Hours',
@@ -27,37 +28,31 @@ const PROCESS_STEPS = [
 const VERIFIED_TESTIMONIALS = [
   {
     quote:
-      'I sent my Model Y Long Range spec over WhatsApp at 9:15 AM, finalized my trade-in valuation before lunch, and took delivery at my driveway in Austin 44 hours later.',
+      'I clicked Order on the Model Y Long Range, sent the pre-filled spec on WhatsApp at 9:15 AM, finalized my trade-in before lunch, and took delivery in Austin 44 hours later.',
     author: 'Daniela Reyes',
     role: 'Principal Architect, Studio Reyes · Model Y Long Range AWD',
   },
   {
     quote:
-      'Zero dealership back-and-forth. Our concierge confirmed the exact Ultra Red Model S Plaid stock unit in real time and arranged enclosed transport straight to Scottsdale.',
+      'Zero dealership back-and-forth. Our advisor confirmed the exact Ultra Red Model S Plaid stock unit in real time and arranged enclosed transport straight to Scottsdale.',
     author: 'Marcus Vance',
     role: 'Managing Partner, Vance Capital · Model S Plaid',
   },
 ];
 
-export function ConciergeProcessSection({onSubmitTestDrive}: ConciergeProcessSectionProps) {
-  const [modelId, setModelId] = useState(TESLA_MODELS[1].id);
+export function ConciergeProcessSection({settings}: ConciergeProcessSectionProps) {
+  const [modelId, setModelId] = useState<ModelGuideKey>(TESLA_MODELS[1].id);
   const [buyerName, setBuyerName] = useState('');
   const [city, setCity] = useState('');
   const [slot, setSlot] = useState('Tomorrow · Morning (9am–12pm)');
-  const [formError, setFormError] = useState<string | null>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (buyerName.trim().length < 2 || city.trim().length < 2) {
-      setFormError('Please provide both your name and city to schedule via WhatsApp.');
-      return;
-    }
+  const chosenModel = TESLA_MODELS.find((m) => m.id === modelId) ?? TESLA_MODELS[0];
 
-    setFormError(null);
-    const chosenModel = TESLA_MODELS.find((m) => m.id === modelId) ?? TESLA_MODELS[0];
-    onSubmitTestDrive({
+  const testDriveWhatsappUrl = buildWhatsAppOrderUrl(
+    {
       referenceId: generateOrderRef(),
       source: 'test-drive',
+      modelId: chosenModel.id,
       modelName: chosenModel.name,
       trimName: chosenModel.trims[0].name,
       paintName: chosenModel.paints[0].name,
@@ -65,11 +60,12 @@ export function ConciergeProcessSection({onSubmitTestDrive}: ConciergeProcessSec
       paymentMode: 'Finance (72 mo)',
       totalPrice: chosenModel.trims[0].cashPrice,
       monthlyEst: chosenModel.trims[0].monthlyEst,
-      buyerName: buyerName.trim(),
-      deliveryCity: city.trim(),
+      buyerName: buyerName.trim() || 'Prospective Buyer',
+      deliveryCity: city.trim() || 'Nearest Hub',
       scheduledSlot: slot,
-    });
-  }
+    },
+    settings
+  );
 
   return (
     <>
@@ -132,16 +128,13 @@ export function ConciergeProcessSection({onSubmitTestDrive}: ConciergeProcessSec
               Want to drive one before reserving?
             </h2>
             <p className="text-[15px] sm:text-base leading-relaxed text-[#C7CCD6] max-w-lg">
-              Request a 30-minute unaccompanied test drive from your nearest hub or ask a live EV
-              specialist about federal tax credit eligibility and trade-in numbers on WhatsApp.
+              Request a 30-minute unaccompanied test drive from your nearest hub or message{' '}
+              <span className="font-mono text-white">{settings.displayPhone}</span> directly on
+              WhatsApp for trade-in numbers and delivery timelines.
             </p>
           </div>
 
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            className="lg:col-span-6 bg-[#14171D] rounded-2xl border border-white/10 p-5 sm:p-7 space-y-4"
-          >
+          <div className="lg:col-span-6 bg-[#14171D] rounded-2xl border border-white/10 p-5 sm:p-7 space-y-4">
             <div className="grid sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="td-model" className="block text-xs font-medium text-[#C7CCD6] mb-1">
@@ -150,7 +143,7 @@ export function ConciergeProcessSection({onSubmitTestDrive}: ConciergeProcessSec
                 <select
                   id="td-model"
                   value={modelId}
-                  onChange={(e) => setModelId(e.target.value)}
+                  onChange={(e) => setModelId(e.target.value as ModelGuideKey)}
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0B0D10] text-sm text-white focus:outline-none focus:border-white"
                 >
                   {TESLA_MODELS.map((m) => (
@@ -181,16 +174,13 @@ export function ConciergeProcessSection({onSubmitTestDrive}: ConciergeProcessSec
             <div className="grid sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="td-name" className="block text-xs font-medium text-[#C7CCD6] mb-1">
-                  Your Name
+                  Your Name (Optional)
                 </label>
                 <input
                   id="td-name"
                   type="text"
                   value={buyerName}
-                  onChange={(e) => {
-                    setBuyerName(e.target.value);
-                    if (formError) setFormError(null);
-                  }}
+                  onChange={(e) => setBuyerName(e.target.value)}
                   placeholder="Jordan Lee"
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0B0D10] text-sm text-white placeholder:text-[#6B7280] focus:outline-none focus:border-white"
                 />
@@ -198,32 +188,30 @@ export function ConciergeProcessSection({onSubmitTestDrive}: ConciergeProcessSec
 
               <div>
                 <label htmlFor="td-city" className="block text-xs font-medium text-[#C7CCD6] mb-1">
-                  City
+                  City (Optional)
                 </label>
                 <input
                   id="td-city"
                   type="text"
                   value={city}
-                  onChange={(e) => {
-                    setCity(e.target.value);
-                    if (formError) setFormError(null);
-                  }}
+                  onChange={(e) => setCity(e.target.value)}
                   placeholder="San Francisco, CA"
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0B0D10] text-sm text-white placeholder:text-[#6B7280] focus:outline-none focus:border-white"
                 />
               </div>
             </div>
 
-            {formError && <p className="text-xs text-[#FCA5A5]">{formError}</p>}
-
-            <button
-              type="submit"
-              className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#15803D] hover:bg-[#166534] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            <a
+              href={testDriveWhatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#15803D] hover:bg-[#166534] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <MessageCircle className="w-4 h-4" aria-hidden="true" />
-              <span>Book Test Drive via WhatsApp</span>
-            </button>
-          </form>
+              <span>Message on WhatsApp</span>
+              <ExternalLink className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </section>
     </>

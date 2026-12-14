@@ -3,10 +3,10 @@ import {formatCurrency, TeslaModel} from '../data/teslaModels';
 
 interface MobileStickyBarProps {
   activeModel: TeslaModel;
-  onOrderClick: () => void;
+  quickOrderUrl: string;
 }
 
-export function MobileStickyBar({activeModel, onOrderClick}: MobileStickyBarProps) {
+export function MobileStickyBar({activeModel, quickOrderUrl}: MobileStickyBarProps) {
   const baseTrim = activeModel.trims[0];
 
   return (
@@ -20,14 +20,15 @@ export function MobileStickyBar({activeModel, onOrderClick}: MobileStickyBarProp
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={onOrderClick}
-        className="min-h-[44px] px-4 py-2 rounded-xl bg-[#15803D] active:scale-[0.98] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+      <a
+        href={quickOrderUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="min-h-[44px] px-4 py-2 rounded-xl bg-[#15803D] active:scale-[0.98] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
       >
         <MessageCircle className="w-4 h-4" aria-hidden="true" />
         <span>Order on WhatsApp</span>
-      </button>
+      </a>
     </div>
   );
 }

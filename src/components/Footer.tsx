@@ -1,6 +1,11 @@
-import {WHATSAPP_DISPLAY_NUMBER} from '../data/teslaModels';
+import {WhatsAppSettings} from '../services/whatsappSettings';
 
-export function Footer() {
+interface FooterProps {
+  settings: WhatsAppSettings;
+  onNavigateAdmin: () => void;
+}
+
+export function Footer({settings, onNavigateAdmin}: FooterProps) {
   return (
     <footer className="bg-[#0B0D10] text-[#9CA3AF] border-t border-white/10 pb-20 md:pb-10 pt-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -9,7 +14,8 @@ export function Footer() {
             Tesla Direct
           </p>
           <p className="text-xs text-[#7D8492]">
-            Independent EV Concierge &amp; Direct Delivery · WhatsApp Desk: {WHATSAPP_DISPLAY_NUMBER}
+            {settings.conciergeLabel} · WhatsApp Desk:{' '}
+            <span className="font-mono">{settings.displayPhone}</span>
           </p>
         </div>
 
@@ -25,6 +31,16 @@ export function Footer() {
           </a>
           <a href="#concierge" className="hover:text-white transition-colors">
             Test Drive
+          </a>
+          <a
+            href="/admin"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigateAdmin();
+            }}
+            className="hover:text-white transition-colors"
+          >
+            Admin
           </a>
         </nav>
 
