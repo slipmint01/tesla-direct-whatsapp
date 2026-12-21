@@ -1,27 +1,67 @@
 import {useMemo, useState} from 'react';
-import {Check, ChevronDown, ChevronUp, ExternalLink, MessageCircle} from 'lucide-react';
 import {
-  buildWhatsAppMessage,
-  buildWhatsAppOrderUrl,
+  Bookmark,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Heart,
+  MessageCircle,
+} from 'lucide-react';
+import {
+  CountryCode,
+  CurrencyCode,
+  formatConvertedPrice,
+  getCountryByCode,
+  LanguageCode,
+  ORIGIN_MARKETS,
+  SUPPORTED_LANGUAGES,
+} from '../data/globalMarkets';
+import {
+  buildSmartWhatsAppMessage,
+  buildSmartWhatsAppUrl,
   formatCurrency,
   generateOrderRef,
   OrderDraft,
   TESLA_MODELS,
   TeslaModel,
 } from '../data/teslaModels';
-import {WhatsAppSettings} from '../services/whatsappSettings';
+import {
+  createCustomerEnquiry,
+  DEFAULT_GLOBAL_CONFIG,
+  GlobalConfig,
+  recordWhatsAppClick,
+  RegionalDeskKey,
+  resolveRegionalWhatsApp,
+  SavedConfiguration,
+} from '../services/globalPlatformService';
+import {ModelGuideKey, WhatsAppSettings} from '../services/whatsappSettings';
 import {ShowroomImage} from './ShowroomImage';
 
 interface ModelConfiguratorProps {
   selectedModelId: string;
   onSelectModelId: (modelId: string) => void;
   settings: WhatsAppSettings;
+  country?: CountryCode;
+  currency?: CurrencyCode;
+  language?: LanguageCode;
+  globalConfig?: GlobalConfig;
+  isFavourite?: boolean;
+  onToggleFavourite?: (modelId: ModelGuideKey) => void;
+  onSaveConfiguration?: (config: SavedConfiguration) => void;
 }
 
 export function ModelConfigurator({
   selectedModelId,
   onSelectModelId,
   settings,
+  country = 'US',
+  currency = 'USD',
+  language = 'en',
+  globalConfig = DEFAULT_GLOBAL_CONFIG,
+  isFavourite = false,
+  onToggleFavourite,
+  onSaveConfiguration,
 }: ModelConfiguratorProps) {
   const activeModel: TeslaModel =
     TESLA_MODELS.find((m) => m.id === selectedModelId) ?? TESLA_MODELS[0];
@@ -48,11 +88,16 @@ export function ModelConfigurator({
     cybertruck: 0,
   });
 
+  const [modelYear, setModelYear] = useState<number>(2026);
+  const [vehicleCondition, setVehicleCondition] = useState<'New' | 'Certified' | 'Pre-Owned'>('New');
   const [paymentMode, setPaymentMode] = useState<'Cash' | 'Finance (72 mo)'>('Finance (72 mo)');
+  const [recipientOverride, setRecipientOverride] = useState<RegionalDeskKey | 'auto'>('auto');
   const [buyerName, setBuyerName] = useState('');
   const [deliveryCity, setDeliveryCity] = useState('');
   const [tradeInNote, setTradeInNote] = useState('');
   const [showPreview, setShowPreview] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [loggedRef, setLoggedRef] = useState<{ref: string; pin: string} | null>(null);
 
   const trimIndex = trimIndices[activeModel.id] ?? 0;
   const paintIndex = paintIndices[activeModel.id] ?? 0;
@@ -62,14 +107,41 @@ export function ModelConfigurator({
   const activePaint = activeModel.paints[paintIndex] ?? activeModel.paints[0];
   const activeInterior = activeModel.interiors[interiorIndex] ?? activeModel.interiors[0];
 
-  const totalCashPrice =
-    activeTrim.cashPrice + activePaint.priceDelta + activeInterior.priceDelta;
+  const baseModelOverride = globalConfig.marketPricing?.[activeModel.id as ModelGuideKey]?.baseUsdOverride;
+  const trimOffset = activeTrim.cashPrice - activeModel.trims[0].cashPrice;
+  const effectiveBaseCash =
+    baseModelOverride && baseModelOverride > 0
+      ? baseModelOverride + trimOffset
+      : activeTrim.cashPrice;
+
+  const conditionFactor =
+    vehicleCondition === 'New' ? 1 : vehicleCondition === 'Certified' ? 0.88 : 0.78;
+  const totalCashPrice = Math.round(
+    (effectiveBaseCash + activePaint.priceDelta + activeInterior.priceDelta) * conditionFactor
+  );
   const optionMonthlyDelta = Math.round(
     ((activePaint.priceDelta + activeInterior.priceDelta) / 72) * 1.12
   );
-  const totalMonthlyEst = activeTrim.monthlyEst + optionMonthlyDelta;
+  const totalMonthlyEst = Math.round((activeTrim.monthlyEst + optionMonthlyDelta) * conditionFactor);
 
-  const stableRef = useMemo(() => generateOrderRef(), [activeModel.id, activeTrim.id]);
+  const countryInfo = getCountryByCode(country);
+  const languageInfo = SUPPORTED_LANGUAGES.find((l) => l.code === language) ?? SUPPORTED_LANGUAGES[0];
+  const convertedCashPrice =
+    currency === 'USD'
+      ? undefined
+      : formatConvertedPrice(totalCashPrice, currency, globalConfig.exchangeRates);
+
+  const resolvedDesk = resolveRegionalWhatsApp(
+    country,
+    globalConfig,
+    settings,
+    recipientOverride === 'auto' ? undefined : recipientOverride
+  );
+
+  const stableRef = useMemo(
+    () => generateOrderRef(),
+    [activeModel.id, activeTrim.id, modelYear, vehicleCondition]
+  );
 
   const orderDraft: OrderDraft = {
     referenceId: stableRef,
@@ -87,8 +159,73 @@ export function ModelConfigurator({
     tradeInNote: tradeInNote.trim() || undefined,
   };
 
-  const whatsappUrl = buildWhatsAppOrderUrl(orderDraft, settings);
+  const smartContext = {
+    destinationCountryName: countryInfo.name,
+    languageLabel: languageInfo.nativeName,
+    currencyCode: currency,
+    convertedPriceLabel: convertedCashPrice,
+    modelYear,
+    vehicleCondition,
+    purchasePreference: countryInfo.isDirectMarket
+      ? `Local Market (${paymentMode})`
+      : `International Export (${paymentMode})`,
+    originPreference: countryInfo.isDirectMarket ? countryInfo.name : ORIGIN_MARKETS[0],
+    recipientDigits: resolvedDesk.digits,
+    recipientDeskName: resolvedDesk.deskName,
+    regionalGuideNote: resolvedDesk.guideNote,
+  };
+
+  const whatsappUrl = buildSmartWhatsAppUrl(orderDraft, settings, smartContext);
   const modelAcquisitionGuide = settings.modelGuides[activeModel.id];
+
+  function handleSaveConfig() {
+    if (!onSaveConfiguration) return;
+    onSaveConfiguration({
+      id: `${activeModel.id}-${activeTrim.id}-${modelYear}-${Date.now()}`,
+      modelId: activeModel.id as ModelGuideKey,
+      modelName: activeModel.name,
+      trimName: activeTrim.name,
+      paintName: activePaint.name,
+      interiorName: activeInterior.name,
+      modelYear,
+      condition: vehicleCondition,
+      countryCode: country,
+      currency,
+      priceUsd: totalCashPrice,
+      savedAt: new Date().toISOString(),
+    });
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 2500);
+  }
+
+  async function handleOrderClick() {
+    recordWhatsAppClick(activeModel.id, country, 'configurator');
+    try {
+      const created = await createCustomerEnquiry({
+        referenceId: stableRef,
+        pathway: 'configurator',
+        modelId: activeModel.id as ModelGuideKey,
+        modelName: activeModel.name,
+        modelYear,
+        trimName: activeTrim.name,
+        paintName: activePaint.name,
+        interiorName: activeInterior.name,
+        condition: vehicleCondition,
+        originMarket: smartContext.originPreference,
+        destinationCountry: countryInfo.name,
+        region: countryInfo.region,
+        currency,
+        language,
+        customerName: buyerName.trim() || 'Direct Showroom Buyer',
+        customerContact: 'WhatsApp Initiated',
+        deliveryCity: deliveryCity.trim() || countryInfo.name,
+        notes: `${paymentMode}${tradeInNote.trim() ? ` · Trade-In: ${tradeInNote.trim()}` : ''}`,
+      });
+      setLoggedRef({ref: created.referenceId, pin: created.verificationCode});
+    } catch {
+      // Allow WhatsApp navigation even if offline
+    }
+  }
 
   return (
     <section id="models" className="py-12 sm:py-16 lg:py-20 bg-[#F7F7F8]">
@@ -144,12 +281,44 @@ export function ModelConfigurator({
               </div>
 
               <div className="p-5 sm:p-6 border-t border-black/6">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
                   <div>
                     <h3 className="font-display text-xl sm:text-2xl font-bold text-[#111318]">
-                      Tesla {activeModel.name}
+                      {modelYear} Tesla {activeModel.name}
                     </h3>
                     <p className="text-sm text-[#525866] mt-1">{activeModel.tagline}</p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {onToggleFavourite && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleFavourite(activeModel.id as ModelGuideKey)}
+                        aria-label={isFavourite ? 'Remove from favourites' : 'Save to favourites'}
+                        className={`min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                          isFavourite
+                            ? 'border-[#E82127]/30 bg-[#FEF2F2] text-[#B91C1C]'
+                            : 'border-black/12 text-[#373B45] hover:bg-black/5'
+                        }`}
+                      >
+                        <Heart
+                          className={`w-3.5 h-3.5 ${isFavourite ? 'fill-[#E82127] text-[#E82127]' : ''}`}
+                          aria-hidden="true"
+                        />
+                        <span>{isFavourite ? 'Saved' : 'Favourite'}</span>
+                      </button>
+                    )}
+
+                    {onSaveConfiguration && (
+                      <button
+                        type="button"
+                        onClick={handleSaveConfig}
+                        className="min-h-[40px] px-3 py-1.5 rounded-lg border border-black/12 text-[#373B45] hover:bg-black/5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{savedNotice ? 'Saved!' : 'Save Build'}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -174,11 +343,17 @@ export function ModelConfigurator({
                   </div>
                 </dl>
 
-                <div className="mt-4 pt-4 border-t border-black/6 text-xs text-[#4A4F59] leading-relaxed">
-                  <span className="font-semibold text-[#111318]">
-                    How to get this {activeModel.name}:
-                  </span>{' '}
-                  {modelAcquisitionGuide}
+                <div className="mt-4 pt-4 border-t border-black/6 text-xs text-[#4A4F59] leading-relaxed space-y-1.5">
+                  <p>
+                    <span className="font-semibold text-[#111318]">
+                      How to get this {activeModel.name}:
+                    </span>{' '}
+                    {modelAcquisitionGuide}
+                  </p>
+                  <p className="text-[#646A78]">
+                    Destination: <span className="font-medium text-[#111318]">{countryInfo.name}</span> ·{' '}
+                    Charging: {countryInfo.chargingStandard} · {countryInfo.connectivityNote}
+                  </p>
                 </div>
               </div>
             </div>
@@ -186,21 +361,26 @@ export function ModelConfigurator({
 
           {/* Contiguous Purchase & Direct WhatsApp Order Module */}
           <div className="lg:col-span-5 bg-white rounded-2xl border border-black/8 p-5 sm:p-6 space-y-6">
-            {/* Payment Toggle */}
-            <div className="flex items-center justify-between gap-4 pb-5 border-b border-black/8">
+            {/* Payment & Multi-Currency Display */}
+            <div className="flex items-start justify-between gap-4 pb-5 border-b border-black/8">
               <div>
                 <p className="text-xs text-[#646A78]">
-                  {paymentMode === 'Cash' ? 'Vehicle Cash Price' : 'Estimated 72-mo Finance'}
+                  {paymentMode === 'Cash' ? 'Reference Cash Price (USD Base)' : 'Estimated 72-mo Finance'}
                 </p>
                 <p className="font-mono text-2xl sm:text-3xl font-bold text-[#111318] tabular-nums mt-0.5">
                   {paymentMode === 'Cash'
                     ? formatCurrency(totalCashPrice)
                     : `${formatCurrency(totalMonthlyEst)}/mo`}
                 </p>
+                {convertedCashPrice && (
+                  <p className="font-mono text-sm font-semibold text-[#15803D] tabular-nums mt-0.5">
+                    ≈ {convertedCashPrice} ({currency} indicative)
+                  </p>
+                )}
                 <p className="text-xs text-[#646A78] tabular-nums mt-0.5">
                   {paymentMode === 'Cash'
                     ? `Or ${formatCurrency(totalMonthlyEst)}/mo est. finance`
-                    : `${formatCurrency(totalCashPrice)} cash price`}
+                    : `${formatCurrency(totalCashPrice)} USD base · Indicative until quoted`}
                 </p>
               </div>
 
@@ -219,6 +399,42 @@ export function ModelConfigurator({
                     {mode === 'Cash' ? 'Cash' : 'Finance'}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* Model Year & Vehicle Condition */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="cfg-year" className="block text-xs font-semibold uppercase tracking-wider text-[#525866] mb-1.5">
+                  Model Year
+                </label>
+                <select
+                  id="cfg-year"
+                  value={modelYear}
+                  onChange={(e) => setModelYear(Number(e.target.value))}
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-black/15 bg-[#FAFAFB] text-sm font-medium text-[#111318]"
+                >
+                  <option value={2026}>2026 Model</option>
+                  <option value={2025}>2025 Model</option>
+                  <option value={2024}>2024 Model</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="cfg-condition" className="block text-xs font-semibold uppercase tracking-wider text-[#525866] mb-1.5">
+                  Condition
+                </label>
+                <select
+                  id="cfg-condition"
+                  value={vehicleCondition}
+                  onChange={(e) =>
+                    setVehicleCondition(e.target.value as 'New' | 'Certified' | 'Pre-Owned')
+                  }
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-black/15 bg-[#FAFAFB] text-sm font-medium text-[#111318]"
+                >
+                  <option value="New">New</option>
+                  <option value="Certified">Certified Pre-Owned</option>
+                  <option value="Pre-Owned">Pre-Owned</option>
+                </select>
               </div>
             </div>
 
@@ -346,7 +562,7 @@ export function ModelConfigurator({
               </div>
             </div>
 
-            {/* Optional Buyer Details */}
+            {/* Optional Buyer Details & Regional Routing */}
             <div className="space-y-3 pt-4 border-t border-black/8">
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
@@ -371,34 +587,58 @@ export function ModelConfigurator({
                     htmlFor="delivery-city"
                     className="block text-xs font-medium text-[#373B45] mb-1"
                   >
-                    Delivery City (Optional)
+                    Delivery City ({countryInfo.name})
                   </label>
                   <input
                     id="delivery-city"
                     type="text"
                     value={deliveryCity}
                     onChange={(e) => setDeliveryCity(e.target.value)}
-                    placeholder="Austin, TX"
+                    placeholder={countryInfo.name === 'United States' ? 'Austin, TX' : 'Destination City'}
                     className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-black/15 bg-[#FAFAFB] text-sm text-[#111318] placeholder:text-[#8B919E] focus:outline-none focus:border-[#111318] focus:bg-white"
                   />
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="trade-in"
-                  className="block text-xs font-medium text-[#373B45] mb-1"
-                >
-                  Trade-In Vehicle (Optional)
-                </label>
-                <input
-                  id="trade-in"
-                  type="text"
-                  value={tradeInNote}
-                  onChange={(e) => setTradeInNote(e.target.value)}
-                  placeholder="e.g. 2022 BMW 330i · 28k mi"
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-black/15 bg-[#FAFAFB] text-sm text-[#111318] placeholder:text-[#8B919E] focus:outline-none focus:border-[#111318] focus:bg-white"
-                />
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="trade-in"
+                    className="block text-xs font-medium text-[#373B45] mb-1"
+                  >
+                    Trade-In Vehicle (Optional)
+                  </label>
+                  <input
+                    id="trade-in"
+                    type="text"
+                    value={tradeInNote}
+                    onChange={(e) => setTradeInNote(e.target.value)}
+                    placeholder="e.g. 2022 BMW 330i · 28k mi"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-black/15 bg-[#FAFAFB] text-sm text-[#111318] placeholder:text-[#8B919E] focus:outline-none focus:border-[#111318] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="cfg-desk"
+                    className="block text-xs font-medium text-[#373B45] mb-1"
+                  >
+                    WhatsApp Sales Desk
+                  </label>
+                  <select
+                    id="cfg-desk"
+                    value={recipientOverride}
+                    onChange={(e) => setRecipientOverride(e.target.value as RegionalDeskKey | 'auto')}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-black/15 bg-[#FAFAFB] text-sm text-[#111318]"
+                  >
+                    <option value="auto">Auto ({countryInfo.region})</option>
+                    <option value="global">Global Enquiries Desk</option>
+                    <option value="northAmerica">North America Desk</option>
+                    <option value="europe">Europe &amp; UK Desk</option>
+                    <option value="asiaPacific">Asia-Pacific Desk</option>
+                    <option value="other">Other International Desk</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -409,7 +649,9 @@ export function ModelConfigurator({
                 onClick={() => setShowPreview((prev) => !prev)}
                 className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-[#4A4F59] hover:text-[#111318] cursor-pointer"
               >
-                <span>Preview WhatsApp message ({settings.displayPhone})</span>
+                <span>
+                  Preview WhatsApp message ({resolvedDesk.deskName} · {resolvedDesk.displayPhone})
+                </span>
                 {showPreview ? (
                   <ChevronUp className="w-4 h-4" aria-hidden="true" />
                 ) : (
@@ -418,15 +660,23 @@ export function ModelConfigurator({
               </button>
               {showPreview && (
                 <pre className="px-3.5 pb-3.5 text-xs font-mono text-[#373B45] whitespace-pre-wrap leading-relaxed border-t border-black/6 pt-3">
-                  {buildWhatsAppMessage(orderDraft, settings)}
+                  {buildSmartWhatsAppMessage(orderDraft, settings, smartContext)}
                 </pre>
               )}
             </div>
+
+            {loggedRef && (
+              <div className="rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] px-3.5 py-2.5 text-xs text-[#166534]">
+                Enquiry Ref: <span className="font-mono font-bold">{loggedRef.ref}</span> · Tracking PIN:{' '}
+                <span className="font-mono font-bold">{loggedRef.pin}</span> (save to track progress below)
+              </div>
+            )}
 
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={handleOrderClick}
               className="w-full min-h-[50px] px-5 py-3.5 rounded-xl bg-[#15803D] hover:bg-[#166534] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center justify-center gap-2.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D]"
             >
               <MessageCircle className="w-5 h-5" aria-hidden="true" />

@@ -23,11 +23,17 @@ export function Footer({settings, onNavigateAdmin}: FooterProps) {
           <a href="#models" className="hover:text-white transition-colors">
             Models
           </a>
-          <a href="#inventory" className="hover:text-white transition-colors">
-            Ready Inventory
+          <a href="#compare" className="hover:text-white transition-colors">
+            Compare
           </a>
-          <a href="#delivery" className="hover:text-white transition-colors">
-            How It Works
+          <a href="#inventory" className="hover:text-white transition-colors">
+            Inventory
+          </a>
+          <a href="#sourcing" className="hover:text-white transition-colors">
+            Sourcing
+          </a>
+          <a href="#track" className="hover:text-white transition-colors">
+            Track Order
           </a>
           <a href="#concierge" className="hover:text-white transition-colors">
             Test Drive

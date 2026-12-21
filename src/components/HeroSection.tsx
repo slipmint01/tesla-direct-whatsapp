@@ -1,9 +1,12 @@
 import {ArrowDownRight, MessageCircle} from 'lucide-react';
+import {LanguageCode} from '../data/globalMarkets';
+import {t} from '../data/translations';
 import {HERO_SHOWROOM_IMAGE} from '../data/teslaModels';
 import {ShowroomImage} from './ShowroomImage';
 
 interface HeroSectionProps {
   onConfigureClick: () => void;
+  language?: LanguageCode;
 }
 
 const PROOF_METRICS = [
@@ -18,9 +21,9 @@ const PROOF_METRICS = [
     context: 'Model S Plaid Tri-Motor',
   },
   {
-    value: '48 hr',
-    label: 'Express Delivery',
-    context: 'In-stock hub dispatch',
+    value: '19+',
+    label: 'Supported Markets',
+    context: 'Local & international sourcing',
   },
   {
     value: '4.9 / 5',
@@ -29,23 +32,24 @@ const PROOF_METRICS = [
   },
 ];
 
-export function HeroSection({onConfigureClick}: HeroSectionProps) {
+export function HeroSection({onConfigureClick, language = 'en'}: HeroSectionProps) {
+  const copy = t(language);
+
   return (
     <section id="top" className="bg-[#0B0D10] text-white">
       <div className="relative overflow-hidden">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-5 px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 flex flex-col justify-center relative z-10">
             <p className="text-xs font-medium tracking-wider uppercase text-[#A0A6B2] mb-4">
-              Direct EV Showroom · Instant WhatsApp Concierge
+              {copy.hero.kicker}
             </p>
 
             <h1 className="font-display text-[clamp(2.25rem,4.5vw,3.75rem)] font-bold leading-[1.06] tracking-[-0.03em] text-white headline-balance mb-5">
-              Electric performance, ordered in one chat.
+              {copy.hero.headline}
             </h1>
 
             <p className="text-[15px] sm:text-base leading-relaxed text-[#C7CCD6] max-w-md mb-8">
-              Configure new and immediate-delivery Tesla vehicles with transparent cash or monthly
-              pricing. Lock your VIN directly with a specialist on WhatsApp in under two minutes.
+              {copy.hero.subheadline}
             </p>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -55,14 +59,14 @@ export function HeroSection({onConfigureClick}: HeroSectionProps) {
                 className="min-h-[48px] px-6 py-3 rounded-xl bg-[#E82127] hover:bg-[#CF1B20] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center justify-center gap-2.5 transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                <span>Configure &amp; Order on WhatsApp</span>
+                <span>{copy.hero.ctaPrimary}</span>
               </button>
 
               <a
                 href="#inventory"
                 className="min-h-[44px] px-3 py-2 text-sm font-medium text-[#E2E5EC] hover:text-white inline-flex items-center justify-center sm:justify-start gap-1.5 underline underline-offset-4 decoration-white/30 hover:decoration-white transition-colors whitespace-nowrap shrink-0"
               >
-                <span>Browse Ready Inventory</span>
+                <span>{copy.hero.ctaSecondary}</span>
                 <ArrowDownRight className="w-4 h-4" aria-hidden="true" />
               </a>
             </div>

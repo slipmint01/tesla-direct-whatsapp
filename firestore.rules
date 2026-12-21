@@ -82,32 +82,354 @@ service cloud.firestore {
         && data.updatedBy == request.auth.token.email;
     }
 
-    // Public showroom WhatsApp config (/settings/whatsapp)
-    match /settings/{settingId} {
-      allow get: if isValidId(settingId) && settingId == 'whatsapp';
-      allow list: if isAdmin();
+    function isValidRegionEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['digits', 'displayPhone', 'deskName', 'supportPhone', 'guideNote'])
+        && entry.keys().hasOnly(['digits', 'displayPhone', 'deskName', 'supportPhone', 'guideNote'])
+        && entry.digits is string && entry.digits.size() >= 7 && entry.digits.size() <= 16 && entry.digits.matches('^[1-9][0-9]{6,15}$')
+        && entry.displayPhone is string && entry.displayPhone.size() >= 7 && entry.displayPhone.size() <= 28
+        && entry.deskName is string && entry.deskName.size() >= 2 && entry.deskName.size() <= 64
+        && entry.supportPhone is string && entry.supportPhone.size() >= 7 && entry.supportPhone.size() <= 28
+        && entry.guideNote is string && entry.guideNote.size() >= 2 && entry.guideNote.size() <= 240;
+    }
 
-      allow create: if isAdmin()
-        && isValidId(settingId)
-        && settingId == 'whatsapp'
-        && isValidWhatsAppSettings(incoming())
-        && incoming().updatedAt == request.time;
-
-      allow update: if isAdmin()
-        && isValidId(settingId)
-        && settingId == 'whatsapp'
-        && isValidWhatsAppSettings(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'whatsappDigits',
-          'displayPhone',
-          'conciergeLabel',
-          'modelGuides',
+    function isValidGlobalConfig(data) {
+      return data.keys().hasAll([
+          'defaultCountry',
+          'defaultLanguage',
+          'defaultCurrency',
+          'supportedCountries',
+          'supportedLanguages',
+          'supportedCurrencies',
+          'regionalWhatsApp',
+          'exchangeRates',
+          'marketPricing',
+          'sourcingConfig',
           'updatedAt',
           'updatedBy'
         ])
-        && incoming().updatedAt == request.time;
+        && data.keys().hasOnly([
+          'defaultCountry',
+          'defaultLanguage',
+          'defaultCurrency',
+          'supportedCountries',
+          'supportedLanguages',
+          'supportedCurrencies',
+          'regionalWhatsApp',
+          'exchangeRates',
+          'marketPricing',
+          'sourcingConfig',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.defaultCountry is string && data.defaultCountry.size() >= 2 && data.defaultCountry.size() <= 16
+        && data.defaultLanguage is string && data.defaultLanguage.size() >= 2 && data.defaultLanguage.size() <= 8
+        && data.defaultCurrency is string && data.defaultCurrency.size() >= 3 && data.defaultCurrency.size() <= 8
+        && data.supportedCountries is list && data.supportedCountries.size() > 0 && data.supportedCountries.size() <= 25 && data.supportedCountries[0] is string
+        && data.supportedLanguages is list && data.supportedLanguages.size() > 0 && data.supportedLanguages.size() <= 10 && data.supportedLanguages[0] is string
+        && data.supportedCurrencies is list && data.supportedCurrencies.size() > 0 && data.supportedCurrencies.size() <= 12 && data.supportedCurrencies[0] is string
+        && data.regionalWhatsApp is map
+        && data.regionalWhatsApp.keys().hasAll(['global', 'northAmerica', 'europe', 'asiaPacific', 'other'])
+        && data.regionalWhatsApp.keys().hasOnly(['global', 'northAmerica', 'europe', 'asiaPacific', 'other'])
+        && isValidRegionEntry(data.regionalWhatsApp.global)
+        && isValidRegionEntry(data.regionalWhatsApp.northAmerica)
+        && isValidRegionEntry(data.regionalWhatsApp.europe)
+        && isValidRegionEntry(data.regionalWhatsApp.asiaPacific)
+        && isValidRegionEntry(data.regionalWhatsApp.other)
+        && data.exchangeRates is map
+        && data.marketPricing is map
+        && data.sourcingConfig is map
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.token.email;
+    }
+
+    function isValidInventoryUnit(data) {
+      return data.keys().hasAll([
+          'stockCode', 'modelId', 'modelName', 'category', 'trimName', 'paintName',
+          'interiorName', 'year', 'odometerMiles', 'rangeMiles', 'zeroToSixty',
+          'deliveryWindow', 'location', 'marketCountry', 'originCountry', 'condition',
+          'availability', 'price', 'monthlyEst', 'image', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'stockCode', 'modelId', 'modelName', 'category', 'trimName', 'paintName',
+          'interiorName', 'year', 'odometerMiles', 'rangeMiles', 'zeroToSixty',
+          'deliveryWindow', 'location', 'marketCountry', 'originCountry', 'condition',
+          'availability', 'price', 'monthlyEst', 'image', 'updatedAt', 'updatedBy'
+        ])
+        && data.stockCode is string && data.stockCode.size() >= 3 && data.stockCode.size() <= 32
+        && data.modelId in ['model-3', 'model-y', 'model-s', 'model-x', 'cybertruck']
+        && data.modelName is string && data.modelName.size() >= 3 && data.modelName.size() <= 32
+        && data.category in ['Sedan', 'SUV', 'Truck']
+        && data.trimName is string && data.trimName.size() >= 2 && data.trimName.size() <= 64
+        && data.paintName is string && data.paintName.size() >= 2 && data.paintName.size() <= 64
+        && data.interiorName is string && data.interiorName.size() >= 2 && data.interiorName.size() <= 64
+        && data.year is number && data.year >= 2018 && data.year <= 2030
+        && data.odometerMiles is number && data.odometerMiles >= 0 && data.odometerMiles <= 500000
+        && data.rangeMiles is number && data.rangeMiles >= 100 && data.rangeMiles <= 800
+        && data.zeroToSixty is string && data.zeroToSixty.size() >= 2 && data.zeroToSixty.size() <= 16
+        && data.deliveryWindow is string && data.deliveryWindow.size() >= 2 && data.deliveryWindow.size() <= 48
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 64
+        && data.marketCountry is string && data.marketCountry.size() >= 2 && data.marketCountry.size() <= 16
+        && data.originCountry is string && data.originCountry.size() >= 2 && data.originCountry.size() <= 64
+        && data.condition in ['New', 'Pre-Owned', 'Certified']
+        && data.availability is string && data.availability.size() >= 2 && data.availability.size() <= 48
+        && data.price is number && data.price >= 1000 && data.price <= 1000000
+        && data.monthlyEst is number && data.monthlyEst >= 50 && data.monthlyEst <= 50000
+        && data.image is string && data.image.size() >= 4 && data.image.size() <= 512
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.token.email;
+    }
+
+    function isValidOrderStatus(status) {
+      return status in [
+        'Enquiry received',
+        'Availability confirmation',
+        'Quotation prepared',
+        'Awaiting customer approval',
+        'Payment pending',
+        'Payment confirmed',
+        'Vehicle preparation',
+        'Shipping in progress',
+        'Customs processing',
+        'Ready for delivery',
+        'Delivered',
+        'Completed'
+      ];
+    }
+
+    function isValidEnquiryPayload(data) {
+      return data.keys().hasAll([
+          'referenceId', 'verificationCode', 'pathway', 'modelId', 'modelName',
+          'modelYear', 'trimName', 'paintName', 'interiorName', 'condition',
+          'originMarket', 'destinationCountry', 'region', 'currency', 'language',
+          'customerName', 'customerContact', 'deliveryCity', 'notes', 'status',
+          'deliveryUpdate', 'internalNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'referenceId', 'verificationCode', 'pathway', 'modelId', 'modelName',
+          'modelYear', 'trimName', 'paintName', 'interiorName', 'condition',
+          'originMarket', 'destinationCountry', 'region', 'currency', 'language',
+          'customerName', 'customerContact', 'deliveryCity', 'notes', 'status',
+          'deliveryUpdate', 'internalNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.referenceId is string && data.referenceId.size() >= 6 && data.referenceId.size() <= 32
+        && data.verificationCode is string && data.verificationCode.size() >= 6 && data.verificationCode.size() <= 12
+        && data.pathway in ['local', 'international', 'configurator', 'test-drive']
+        && data.modelId is string && data.modelId.size() >= 4 && data.modelId.size() <= 24
+        && data.modelName is string && data.modelName.size() >= 3 && data.modelName.size() <= 32
+        && data.modelYear is number && data.modelYear >= 2018 && data.modelYear <= 2030
+        && data.trimName is string && data.trimName.size() >= 2 && data.trimName.size() <= 64
+        && data.paintName is string && data.paintName.size() >= 2 && data.paintName.size() <= 64
+        && data.interiorName is string && data.interiorName.size() >= 2 && data.interiorName.size() <= 64
+        && data.condition is string && data.condition.size() >= 2 && data.condition.size() <= 24
+        && data.originMarket is string && data.originMarket.size() >= 2 && data.originMarket.size() <= 80
+        && data.destinationCountry is string && data.destinationCountry.size() >= 2 && data.destinationCountry.size() <= 64
+        && data.region in ['northAmerica', 'europe', 'asiaPacific', 'other']
+        && data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 8
+        && data.language is string && data.language.size() >= 2 && data.language.size() <= 8
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80
+        && data.customerContact is string && data.customerContact.size() >= 2 && data.customerContact.size() <= 120
+        && data.deliveryCity is string && data.deliveryCity.size() >= 2 && data.deliveryCity.size() <= 80
+        && data.notes is string && data.notes.size() <= 500
+        && isValidOrderStatus(data.status)
+        && data.deliveryUpdate is string && data.deliveryUpdate.size() <= 240
+        && data.internalNotes is string && data.internalNotes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTrackingPayload(data) {
+      return data.keys().hasAll([
+          'referenceId', 'modelName', 'trimName', 'originMarket',
+          'destinationCountry', 'status', 'deliveryUpdate', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'referenceId', 'modelName', 'trimName', 'originMarket',
+          'destinationCountry', 'status', 'deliveryUpdate', 'updatedAt'
+        ])
+        && data.referenceId is string && data.referenceId.size() >= 6 && data.referenceId.size() <= 32
+        && data.modelName is string && data.modelName.size() >= 3 && data.modelName.size() <= 32
+        && data.trimName is string && data.trimName.size() >= 2 && data.trimName.size() <= 64
+        && data.originMarket is string && data.originMarket.size() >= 2 && data.originMarket.size() <= 80
+        && data.destinationCountry is string && data.destinationCountry.size() >= 2 && data.destinationCountry.size() <= 64
+        && isValidOrderStatus(data.status)
+        && data.deliveryUpdate is string && data.deliveryUpdate.size() <= 240
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll(['author', 'cityCountry', 'vehicleModel', 'quote', 'approved', 'createdAt'])
+        && data.keys().hasOnly(['author', 'cityCountry', 'vehicleModel', 'quote', 'approved', 'createdAt'])
+        && data.author is string && data.author.size() >= 2 && data.author.size() <= 64
+        && data.cityCountry is string && data.cityCountry.size() >= 2 && data.cityCountry.size() <= 64
+        && data.vehicleModel is string && data.vehicleModel.size() >= 3 && data.vehicleModel.size() <= 64
+        && data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 400
+        && data.approved is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFaq(data) {
+      return data.keys().hasAll(['category', 'question', 'answer', 'updatedAt'])
+        && data.keys().hasOnly(['category', 'question', 'answer', 'updatedAt'])
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 48
+        && data.question is string && data.question.size() >= 5 && data.question.size() <= 200
+        && data.answer is string && data.answer.size() >= 5 && data.answer.size() <= 600
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryPhoto(data) {
+      return data.keys().hasAll(['title', 'destination', 'modelName', 'imageUrl', 'published', 'createdAt'])
+        && data.keys().hasOnly(['title', 'destination', 'modelName', 'imageUrl', 'published', 'createdAt'])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 80
+        && data.destination is string && data.destination.size() >= 2 && data.destination.size() <= 64
+        && data.modelName is string && data.modelName.size() >= 3 && data.modelName.size() <= 48
+        && data.imageUrl is string && data.imageUrl.size() >= 4 && data.imageUrl.size() <= 512
+        && data.published is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWhatsAppClick(data) {
+      return data.keys().hasAll(['modelId', 'countryCode', 'region', 'source', 'createdAt'])
+        && data.keys().hasOnly(['modelId', 'countryCode', 'region', 'source', 'createdAt'])
+        && data.modelId is string && data.modelId.size() >= 3 && data.modelId.size() <= 24
+        && data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 16
+        && data.region in ['northAmerica', 'europe', 'asiaPacific', 'other']
+        && data.source is string && data.source.size() >= 2 && data.source.size() <= 32
+        && data.createdAt is timestamp;
+    }
+
+    // Public showroom configs (/settings/whatsapp & /settings/globalConfig)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'whatsapp' || settingId == 'globalConfig');
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() && isValidId(settingId) && (
+        (settingId == 'whatsapp' && isValidWhatsAppSettings(incoming()) && incoming().updatedAt == request.time) ||
+        (settingId == 'globalConfig' && isValidGlobalConfig(incoming()) && incoming().updatedAt == request.time)
+      );
+
+      allow update: if isAdmin() && isValidId(settingId) && (
+        (
+          settingId == 'whatsapp'
+          && isValidWhatsAppSettings(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'whatsappDigits', 'displayPhone', 'conciergeLabel', 'modelGuides', 'updatedAt', 'updatedBy'
+          ])
+          && incoming().updatedAt == request.time
+        ) || (
+          settingId == 'globalConfig'
+          && isValidGlobalConfig(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'defaultCountry', 'defaultLanguage', 'defaultCurrency', 'supportedCountries',
+            'supportedLanguages', 'supportedCurrencies', 'regionalWhatsApp', 'exchangeRates',
+            'marketPricing', 'sourcingConfig', 'updatedAt', 'updatedBy'
+          ])
+          && incoming().updatedAt == request.time
+        )
+      );
 
       allow delete: if false;
+    }
+
+    // Admin-managed inventory catalog
+    match /inventory/{unitId} {
+      allow get: if isValidId(unitId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(unitId) && isValidInventoryUnit(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(unitId) && isValidInventoryUnit(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'stockCode', 'modelId', 'modelName', 'category', 'trimName', 'paintName',
+          'interiorName', 'year', 'odometerMiles', 'rangeMiles', 'zeroToSixty',
+          'deliveryWindow', 'location', 'marketCountry', 'originCountry', 'condition',
+          'availability', 'price', 'monthlyEst', 'image', 'updatedAt', 'updatedBy'
+        ])
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(unitId);
+    }
+
+    // Private customer enquiries (PII isolated to admin reads)
+    match /enquiries/{enquiryId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(enquiryId)
+        && isValidEnquiryPayload(incoming())
+        && incoming().status == 'Enquiry received'
+        && incoming().internalNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(enquiryId)
+        && isValidEnquiryPayload(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().referenceId == existing().referenceId
+        && incoming().verificationCode == existing().verificationCode
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deliveryUpdate', 'internalNotes', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    // PII-free customer order tracking (non-listable, accessed by exact referenceId_verificationCode key)
+    match /orderTracking/{trackingKey} {
+      allow get: if isValidId(trackingKey) && trackingKey.size() >= 14;
+      allow list: if isAdmin();
+      allow create: if isValidId(trackingKey) && isValidTrackingPayload(incoming()) && incoming().updatedAt == request.time && (
+        isAdmin() || incoming().status == 'Enquiry received'
+      );
+      allow update: if isAdmin()
+        && isValidId(trackingKey)
+        && isValidTrackingPayload(incoming())
+        && incoming().referenceId == existing().referenceId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deliveryUpdate', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(trackingKey);
+    }
+
+    // Customer testimonials with admin moderation
+    match /testimonials/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().approved == true || isAdmin());
+      allow list: if resource.data.approved == true || isAdmin();
+      allow create: if isValidId(reviewId)
+        && isValidTestimonial(incoming())
+        && incoming().approved == false
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(reviewId)
+        && isValidTestimonial(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['approved', 'quote', 'vehicleModel']);
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    // Public FAQs managed by admin
+    match /contentFaqs/{faqId} {
+      allow get: if isValidId(faqId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(faqId) && isValidFaq(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(faqId)
+        && isValidFaq(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'question', 'answer', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(faqId);
+    }
+
+    // Delivery gallery managed by admin
+    match /deliveryGallery/{photoId} {
+      allow get: if isValidId(photoId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isAdmin() && isValidId(photoId) && isValidGalleryPhoto(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(photoId)
+        && isValidGalleryPhoto(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'destination', 'modelName', 'imageUrl', 'published']);
+      allow delete: if isAdmin() && isValidId(photoId);
+    }
+
+    // Write-only WhatsApp click analytics events
+    match /whatsappClicks/{clickId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(clickId) && isValidWhatsAppClick(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if false;
     }
 
     // Verified admin registry (read-only from client SDK to prevent self-escalation)

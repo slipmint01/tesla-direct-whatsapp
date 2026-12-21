@@ -5,36 +5,11 @@
       "description": "Per-model acquisition instructions appended to WhatsApp order messages.",
       "type": "object",
       "properties": {
-        "model-3": {
-          "type": "string",
-          "minLength": 4,
-          "maxLength": 240,
-          "description": "How to get Tesla Model 3 instructions"
-        },
-        "model-y": {
-          "type": "string",
-          "minLength": 4,
-          "maxLength": 240,
-          "description": "How to get Tesla Model Y instructions"
-        },
-        "model-s": {
-          "type": "string",
-          "minLength": 4,
-          "maxLength": 240,
-          "description": "How to get Tesla Model S instructions"
-        },
-        "model-x": {
-          "type": "string",
-          "minLength": 4,
-          "maxLength": 240,
-          "description": "How to get Tesla Model X instructions"
-        },
-        "cybertruck": {
-          "type": "string",
-          "minLength": 4,
-          "maxLength": 240,
-          "description": "How to get Tesla Cybertruck instructions"
-        }
+        "model-3": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "model-y": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "model-s": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "model-x": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "cybertruck": { "type": "string", "minLength": 4, "maxLength": 240 }
       },
       "required": ["model-3", "model-y", "model-s", "model-x", "cybertruck"]
     },
@@ -47,36 +22,13 @@
           "type": "string",
           "minLength": 7,
           "maxLength": 16,
-          "pattern": "^[1-9][0-9]{6,15}$",
-          "description": "Digits-only E.164 phone number used in wa.me links"
+          "pattern": "^[1-9][0-9]{6,15}$"
         },
-        "displayPhone": {
-          "type": "string",
-          "minLength": 7,
-          "maxLength": 28,
-          "description": "Formatted phone number shown on the storefront"
-        },
-        "conciergeLabel": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 64,
-          "description": "Sales desk or advisor name shown in WhatsApp order briefs"
-        },
-        "modelGuides": {
-          "$ref": "#/entities/ModelGuides",
-          "description": "Acquisition instructions per Tesla model"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of last update"
-        },
-        "updatedBy": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 128,
-          "description": "Verified email of the admin who saved the update"
-        }
+        "displayPhone": { "type": "string", "minLength": 7, "maxLength": 28 },
+        "conciergeLabel": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "modelGuides": { "$ref": "#/entities/ModelGuides" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 3, "maxLength": 128 }
       },
       "required": [
         "whatsappDigits",
@@ -87,35 +39,230 @@
         "updatedBy"
       ]
     },
+    "GlobalConfig": {
+      "title": "GlobalConfig",
+      "description": "Global markets, multi-currency rates, regional WhatsApp numbers, and international sourcing/pricing settings.",
+      "type": "object",
+      "properties": {
+        "defaultCountry": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "defaultLanguage": { "type": "string", "minLength": 2, "maxLength": 8 },
+        "defaultCurrency": { "type": "string", "minLength": 3, "maxLength": 8 },
+        "supportedCountries": { "type": "array", "description": "Enabled country codes" },
+        "supportedLanguages": { "type": "array", "description": "Enabled language codes" },
+        "supportedCurrencies": { "type": "array", "description": "Enabled currency codes" },
+        "regionalWhatsApp": { "type": "object", "description": "Regional WhatsApp desks and support contacts" },
+        "exchangeRates": { "type": "object", "description": "Currency conversion rates relative to USD" },
+        "marketPricing": { "type": "object", "description": "Per-model pricing and landed cost components" },
+        "sourcingConfig": { "type": "object", "description": "International sourcing and customs notes" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 3, "maxLength": 128 }
+      },
+      "required": [
+        "defaultCountry",
+        "defaultLanguage",
+        "defaultCurrency",
+        "supportedCountries",
+        "supportedLanguages",
+        "supportedCurrencies",
+        "regionalWhatsApp",
+        "exchangeRates",
+        "marketPricing",
+        "sourcingConfig",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminInventoryUnit": {
+      "title": "AdminInventoryUnit",
+      "description": "Admin-managed vehicle inventory unit assigned to markets and conditions.",
+      "type": "object",
+      "properties": {
+        "stockCode": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "modelId": { "type": "string", "enum": ["model-3", "model-y", "model-s", "model-x", "cybertruck"] },
+        "modelName": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "category": { "type": "string", "enum": ["Sedan", "SUV", "Truck"] },
+        "trimName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "paintName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "interiorName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "year": { "type": "number" },
+        "odometerMiles": { "type": "number" },
+        "rangeMiles": { "type": "number" },
+        "zeroToSixty": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "deliveryWindow": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "marketCountry": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "originCountry": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "condition": { "type": "string", "enum": ["New", "Pre-Owned", "Certified"] },
+        "availability": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "price": { "type": "number" },
+        "monthlyEst": { "type": "number" },
+        "image": { "type": "string", "minLength": 4, "maxLength": 512 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 3, "maxLength": 128 }
+      },
+      "required": [
+        "stockCode", "modelId", "modelName", "category", "trimName", "paintName",
+        "interiorName", "year", "odometerMiles", "rangeMiles", "zeroToSixty",
+        "deliveryWindow", "location", "marketCountry", "originCountry", "condition",
+        "availability", "price", "monthlyEst", "image", "updatedAt", "updatedBy"
+      ]
+    },
+    "CustomerEnquiry": {
+      "title": "CustomerEnquiry",
+      "description": "Private customer order/sourcing/test-drive enquiry record accessible only by admins.",
+      "type": "object",
+      "properties": {
+        "referenceId": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "verificationCode": { "type": "string", "minLength": 6, "maxLength": 12 },
+        "pathway": { "type": "string", "enum": ["local", "international", "configurator", "test-drive"] },
+        "modelId": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "modelName": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "modelYear": { "type": "number" },
+        "trimName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "paintName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "interiorName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "condition": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "originMarket": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "destinationCountry": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "region": { "type": "string", "enum": ["northAmerica", "europe", "asiaPacific", "other"] },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 8 },
+        "language": { "type": "string", "minLength": 2, "maxLength": 8 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "customerContact": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "deliveryCity": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "minLength": 4, "maxLength": 48 },
+        "deliveryUpdate": { "type": "string", "maxLength": 240 },
+        "internalNotes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceId", "verificationCode", "pathway", "modelId", "modelName",
+        "modelYear", "trimName", "paintName", "interiorName", "condition",
+        "originMarket", "destinationCountry", "region", "currency", "language",
+        "customerName", "customerContact", "deliveryCity", "notes", "status",
+        "deliveryUpdate", "internalNotes", "createdAt", "updatedAt"
+      ]
+    },
+    "OrderTrackingPublic": {
+      "title": "OrderTrackingPublic",
+      "description": "PII-free order tracking record keyed by referenceId_verificationCode.",
+      "type": "object",
+      "properties": {
+        "referenceId": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "modelName": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "trimName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "originMarket": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "destinationCountry": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "status": { "type": "string", "minLength": 4, "maxLength": 48 },
+        "deliveryUpdate": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceId", "modelName", "trimName", "originMarket",
+        "destinationCountry", "status", "deliveryUpdate", "updatedAt"
+      ]
+    },
+    "CustomerTestimonial": {
+      "title": "CustomerTestimonial",
+      "description": "Customer review moderated by administrators.",
+      "type": "object",
+      "properties": {
+        "author": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "cityCountry": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "vehicleModel": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "quote": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["author", "cityCountry", "vehicleModel", "quote", "approved", "createdAt"]
+    },
+    "ContentFaq": {
+      "title": "ContentFaq",
+      "description": "Model-specific or international purchasing FAQ.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "question": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "answer": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "question", "answer", "updatedAt"]
+    },
+    "DeliveryGalleryItem": {
+      "title": "DeliveryGalleryItem",
+      "description": "Customer delivery photo entry managed by administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "destination": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "modelName": { "type": "string", "minLength": 3, "maxLength": 48 },
+        "imageUrl": { "type": "string", "minLength": 4, "maxLength": 512 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "destination", "modelName", "imageUrl", "published", "createdAt"]
+    },
+    "WhatsAppClickEvent": {
+      "title": "WhatsAppClickEvent",
+      "description": "Write-only analytics event when a visitor clicks a WhatsApp order link.",
+      "type": "object",
+      "properties": {
+        "modelId": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "region": { "type": "string", "enum": ["northAmerica", "europe", "asiaPacific", "other"] },
+        "source": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["modelId", "countryCode", "region", "source", "createdAt"]
+    },
     "AdminMember": {
       "title": "AdminMember",
       "description": "Authorized admin UID registry.",
       "type": "object",
       "properties": {
-        "email": {
-          "type": "string",
-          "format": "email",
-          "maxLength": 128
-        },
-        "role": {
-          "type": "string",
-          "enum": ["admin"]
-        }
+        "email": { "type": "string", "format": "email", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["admin"] }
       },
       "required": ["email", "role"]
     }
   },
   "firestore": {
     "/settings/{settingId}": {
-      "schema": {
-        "$ref": "#/entities/WhatsAppSettings"
-      },
-      "description": "Stores the active WhatsApp ordering configuration at /settings/whatsapp."
+      "schema": { "$ref": "#/entities/WhatsAppSettings" },
+      "description": "Stores /settings/whatsapp and /settings/globalConfig."
+    },
+    "/inventory/{unitId}": {
+      "schema": { "$ref": "#/entities/AdminInventoryUnit" },
+      "description": "Stores admin-managed local and international vehicle inventory."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/CustomerEnquiry" },
+      "description": "Stores private customer enquiries, sourcing requests, and internal notes."
+    },
+    "/orderTracking/{trackingKey}": {
+      "schema": { "$ref": "#/entities/OrderTrackingPublic" },
+      "description": "Stores non-PII status tracking keyed by referenceId_verificationCode."
+    },
+    "/testimonials/{reviewId}": {
+      "schema": { "$ref": "#/entities/CustomerTestimonial" },
+      "description": "Stores customer testimonials requiring admin approval."
+    },
+    "/contentFaqs/{faqId}": {
+      "schema": { "$ref": "#/entities/ContentFaq" },
+      "description": "Stores admin-managed FAQs."
+    },
+    "/deliveryGallery/{photoId}": {
+      "schema": { "$ref": "#/entities/DeliveryGalleryItem" },
+      "description": "Stores verified customer delivery photos."
+    },
+    "/whatsappClicks/{clickId}": {
+      "schema": { "$ref": "#/entities/WhatsAppClickEvent" },
+      "description": "Stores WhatsApp click telemetry for admin analytics."
     },
     "/admins/{adminId}": {
-      "schema": {
-        "$ref": "#/entities/AdminMember"
-      },
+      "schema": { "$ref": "#/entities/AdminMember" },
       "description": "Stores verified admin user records."
     }
   }

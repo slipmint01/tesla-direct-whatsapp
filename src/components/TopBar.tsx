@@ -1,10 +1,15 @@
 import {MessageCircle} from 'lucide-react';
+import {LanguageCode} from '../data/globalMarkets';
+import {t} from '../data/translations';
 
 interface TopBarProps {
   quickOrderUrl: string;
+  language?: LanguageCode;
 }
 
-export function TopBar({quickOrderUrl}: TopBarProps) {
+export function TopBar({quickOrderUrl, language = 'en'}: TopBarProps) {
+  const copy = t(language);
+
   return (
     <header className="sticky top-0 z-40 h-14 md:h-16 bg-[#FFFFFF]/90 backdrop-blur-md border-b border-black/8">
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
@@ -17,31 +22,37 @@ export function TopBar({quickOrderUrl}: TopBarProps) {
 
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-[#4A4F59]"
+          className="hidden md:flex items-center gap-6 text-sm font-medium text-[#4A4F59]"
         >
           <a
             href="#models"
             className="hover:text-[#111318] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
           >
-            Models
+            {copy.nav.models}
+          </a>
+          <a
+            href="#compare"
+            className="hover:text-[#111318] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            {copy.nav.compare}
           </a>
           <a
             href="#inventory"
             className="hover:text-[#111318] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
           >
-            Inventory
+            {copy.nav.inventory}
           </a>
           <a
-            href="#delivery"
+            href="#sourcing"
             className="hover:text-[#111318] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
           >
-            Delivery
+            {copy.nav.sourcing}
           </a>
           <a
-            href="#concierge"
+            href="#track"
             className="hover:text-[#111318] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
           >
-            Concierge
+            {copy.nav.track}
           </a>
         </nav>
 
@@ -53,10 +64,11 @@ export function TopBar({quickOrderUrl}: TopBarProps) {
             className="min-h-[40px] px-4 py-2 rounded-lg bg-[#111318] hover:bg-[#232731] active:scale-[0.98] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E82127]"
           >
             <MessageCircle className="w-4 h-4 text-[#25D366]" aria-hidden="true" />
-            <span>WhatsApp Order</span>
+            <span>{copy.nav.whatsappOrder}</span>
           </a>
         </div>
       </div>
     </header>
   );
 }
+

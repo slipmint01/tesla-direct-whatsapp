@@ -460,3 +460,80 @@ export function buildWhatsAppOrderUrl(
   const message = buildWhatsAppMessage(order, settings);
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
+
+export interface SmartWhatsAppContext {
+  destinationCountryName: string;
+  languageLabel: string;
+  currencyCode: string;
+  convertedPriceLabel?: string;
+  modelYear?: number;
+  vehicleCondition?: string;
+  purchasePreference?: string;
+  originPreference?: string;
+  additionalInstructions?: string;
+  recipientDigits: string;
+  recipientDeskName: string;
+  regionalGuideNote?: string;
+}
+
+export function buildSmartWhatsAppMessage(
+  order: OrderDraft,
+  settings: WhatsAppSettings,
+  context?: SmartWhatsAppContext
+): string {
+  if (!context) {
+    return buildWhatsAppMessage(order, settings);
+  }
+
+  const modelGuide =
+    settings.modelGuides[order.modelId] || DEFAULT_WHATSAPP_SETTINGS.modelGuides[order.modelId];
+
+  const lines = [
+    `Hello ${context.recipientDeskName || settings.conciergeLabel},`,
+    order.source === 'test-drive'
+      ? `I would like to schedule a test drive and enquire about ordering a Tesla ${order.modelName}.`
+      : `I would like to submit a Tesla ${order.modelName} enquiry:`,
+    ``,
+    `Enquiry Ref: ${order.referenceId}`,
+    order.stockCode ? `Stock Unit: ${order.stockCode}` : '',
+    `Customer Name: ${order.buyerName}`,
+    `Destination Country: ${context.destinationCountryName}`,
+    `Preferred Language: ${context.languageLabel}`,
+    `Preferred Currency: ${context.currencyCode}`,
+    `Tesla Model: Tesla ${order.modelName}`,
+    `Model Year: ${context.modelYear ?? 2026}`,
+    `Trim: ${order.trimName}`,
+    `Exterior Colour: ${order.paintName}`,
+    `Interior Finish: ${order.interiorName}`,
+    `Vehicle Condition: ${context.vehicleCondition ?? 'New'}`,
+    `Purchase Preference: ${context.purchasePreference ?? order.paymentMode}`,
+    `Vehicle Origin Preference: ${context.originPreference ?? 'Local Market / Closest Hub'}`,
+    `Delivery Destination: ${order.deliveryCity} (${context.destinationCountryName})`,
+    context.convertedPriceLabel
+      ? `Reference Price: ${formatCurrency(order.totalPrice)} USD (${context.convertedPriceLabel} indicative)`
+      : `Reference Price: ${formatCurrency(order.totalPrice)} USD`,
+    order.tradeInNote ? `Trade-In Note: ${order.tradeInNote}` : '',
+    order.scheduledSlot ? `Preferred Test Drive Slot: ${order.scheduledSlot}` : '',
+    context.additionalInstructions ? `Additional Instructions: ${context.additionalInstructions}` : '',
+    ``,
+    `How to get this Tesla ${order.modelName}:`,
+    modelGuide,
+    context.regionalGuideNote ? `Regional Desk Guidance: ${context.regionalGuideNote}` : '',
+    ``,
+    `Please confirm market availability, exact landed price, and next steps.`,
+  ];
+
+  return lines.filter((line) => line !== '').join('\n');
+}
+
+export function buildSmartWhatsAppUrl(
+  order: OrderDraft,
+  settings: WhatsAppSettings,
+  context?: SmartWhatsAppContext
+): string {
+  const digits =
+    context?.recipientDigits || settings.whatsappDigits || DEFAULT_WHATSAPP_SETTINGS.whatsappDigits;
+  const message = buildSmartWhatsAppMessage(order, settings, context);
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+

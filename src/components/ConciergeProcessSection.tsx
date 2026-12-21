@@ -1,10 +1,34 @@
-import {useState} from 'react';
-import {ExternalLink, MessageCircle} from 'lucide-react';
-import {buildWhatsAppOrderUrl, generateOrderRef, TESLA_MODELS} from '../data/teslaModels';
+import {FormEvent, useState} from 'react';
+import {Check, ExternalLink, MessageCircle} from 'lucide-react';
+import {
+  CountryCode,
+  CurrencyCode,
+  formatConvertedPrice,
+  getCountryByCode,
+  LanguageCode,
+  SUPPORTED_COUNTRIES,
+  SUPPORTED_LANGUAGES,
+} from '../data/globalMarkets';
+import {
+  buildSmartWhatsAppUrl,
+  generateOrderRef,
+  TESLA_MODELS,
+} from '../data/teslaModels';
+import {
+  createCustomerEnquiry,
+  DEFAULT_GLOBAL_CONFIG,
+  GlobalConfig,
+  recordWhatsAppClick,
+  resolveRegionalWhatsApp,
+} from '../services/globalPlatformService';
 import {ModelGuideKey, WhatsAppSettings} from '../services/whatsappSettings';
 
 interface ConciergeProcessSectionProps {
   settings: WhatsAppSettings;
+  country?: CountryCode;
+  currency?: CurrencyCode;
+  language?: LanguageCode;
+  globalConfig?: GlobalConfig;
 }
 
 const PROCESS_STEPS = [
@@ -19,9 +43,9 @@ const PROCESS_STEPS = [
       'Clicking Order opens WhatsApp directly with your selected Tesla configuration and exact steps to claim your allocation.',
   },
   {
-    step: '03. Home Delivery in 48 Hours',
+    step: '03. Home Delivery or Port Dispatch',
     description:
-      'Sign digital title paperwork from your phone and receive enclosed carrier or hub pickup delivery with full charging walkthrough.',
+      'Sign digital title paperwork remotely and receive local hub delivery or insured international shipping with full charging guidance.',
   },
 ];
 
@@ -40,32 +64,118 @@ const VERIFIED_TESTIMONIALS = [
   },
 ];
 
-export function ConciergeProcessSection({settings}: ConciergeProcessSectionProps) {
+export function ConciergeProcessSection({
+  settings,
+  country = 'US',
+  currency = 'USD',
+  language = 'en',
+  globalConfig = DEFAULT_GLOBAL_CONFIG,
+}: ConciergeProcessSectionProps) {
   const [modelId, setModelId] = useState<ModelGuideKey>(TESLA_MODELS[1].id);
+  const [tdCountry, setTdCountry] = useState<CountryCode>(country);
   const [buyerName, setBuyerName] = useState('');
+  const [contactInput, setContactInput] = useState('');
   const [city, setCity] = useState('');
-  const [slot, setSlot] = useState('Tomorrow · Morning (9am–12pm)');
+  const [preferredDate, setPreferredDate] = useState(() => {
+    const tomorrow = new Date(Date.now() + 86400000);
+    return tomorrow.toISOString().split('T')[0];
+  });
+  const [slot, setSlot] = useState('Morning (9am–12pm)');
+  const [submitting, setSubmitting] = useState(false);
+  const [bookingResult, setBookingResult] = useState<{
+    referenceId: string;
+    verificationCode: string;
+    whatsappUrl: string;
+  } | null>(null);
 
   const chosenModel = TESLA_MODELS.find((m) => m.id === modelId) ?? TESLA_MODELS[0];
+  const destInfo = getCountryByCode(tdCountry);
+  const languageInfo = SUPPORTED_LANGUAGES.find((l) => l.code === language) ?? SUPPORTED_LANGUAGES[0];
+  const regionalDesk = resolveRegionalWhatsApp(tdCountry, globalConfig, settings);
+  const convertedPrice =
+    currency === 'USD'
+      ? undefined
+      : formatConvertedPrice(chosenModel.trims[0].cashPrice, currency, globalConfig.exchangeRates);
 
-  const testDriveWhatsappUrl = buildWhatsAppOrderUrl(
-    {
-      referenceId: generateOrderRef(),
-      source: 'test-drive',
-      modelId: chosenModel.id,
-      modelName: chosenModel.name,
-      trimName: chosenModel.trims[0].name,
-      paintName: chosenModel.paints[0].name,
-      interiorName: chosenModel.interiors[0].name,
-      paymentMode: 'Finance (72 mo)',
-      totalPrice: chosenModel.trims[0].cashPrice,
-      monthlyEst: chosenModel.trims[0].monthlyEst,
-      buyerName: buyerName.trim() || 'Prospective Buyer',
-      deliveryCity: city.trim() || 'Nearest Hub',
-      scheduledSlot: slot,
-    },
-    settings
-  );
+  function buildTestDriveUrl(refId: string) {
+    return buildSmartWhatsAppUrl(
+      {
+        referenceId: refId,
+        source: 'test-drive',
+        modelId: chosenModel.id,
+        modelName: chosenModel.name,
+        trimName: chosenModel.trims[0].name,
+        paintName: chosenModel.paints[0].name,
+        interiorName: chosenModel.interiors[0].name,
+        paymentMode: 'Finance (72 mo)',
+        totalPrice: chosenModel.trims[0].cashPrice,
+        monthlyEst: chosenModel.trims[0].monthlyEst,
+        buyerName: buyerName.trim() || 'Prospective Buyer',
+        deliveryCity: city.trim() || destInfo.name,
+        scheduledSlot: `${preferredDate} · ${slot}`,
+      },
+      settings,
+      {
+        destinationCountryName: destInfo.name,
+        languageLabel: languageInfo.nativeName,
+        currencyCode: currency,
+        convertedPriceLabel: convertedPrice,
+        modelYear: 2026,
+        vehicleCondition: 'Test Drive Vehicle',
+        purchasePreference: 'Test Drive Enquiry',
+        originPreference: destInfo.isDirectMarket ? destInfo.name : 'Nearest Regional Hub',
+        recipientDigits: regionalDesk.digits,
+        recipientDeskName: regionalDesk.deskName,
+        regionalGuideNote: regionalDesk.guideNote,
+      }
+    );
+  }
+
+  const instantWhatsappUrl = buildTestDriveUrl(generateOrderRef());
+
+  async function handleBookTestDrive(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitting(true);
+    const refId = generateOrderRef();
+    const whatsappUrl = buildTestDriveUrl(refId);
+    recordWhatsAppClick(chosenModel.id, tdCountry, 'test-drive');
+
+    try {
+      const created = await createCustomerEnquiry({
+        referenceId: refId,
+        pathway: 'test-drive',
+        modelId: chosenModel.id,
+        modelName: chosenModel.name,
+        modelYear: 2026,
+        trimName: chosenModel.trims[0].name,
+        paintName: chosenModel.paints[0].name,
+        interiorName: chosenModel.interiors[0].name,
+        condition: 'New',
+        originMarket: destInfo.name,
+        destinationCountry: destInfo.name,
+        region: destInfo.region,
+        currency,
+        language,
+        customerName: buyerName.trim() || 'Prospective Buyer',
+        customerContact: contactInput.trim() || 'WhatsApp Direct',
+        deliveryCity: city.trim() || destInfo.name,
+        notes: `Test drive requested for ${preferredDate} (${slot})`,
+      });
+      setBookingResult({
+        referenceId: created.referenceId,
+        verificationCode: created.verificationCode,
+        whatsappUrl: buildTestDriveUrl(created.referenceId),
+      });
+    } catch {
+      setBookingResult({
+        referenceId: refId,
+        verificationCode: 'WHATSAPP',
+        whatsappUrl,
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <>
@@ -129,13 +239,34 @@ export function ConciergeProcessSection({settings}: ConciergeProcessSectionProps
             </h2>
             <p className="text-[15px] sm:text-base leading-relaxed text-[#C7CCD6] max-w-lg">
               Request a 30-minute unaccompanied test drive from your nearest hub or message{' '}
-              <span className="font-mono text-white">{settings.displayPhone}</span> directly on
-              WhatsApp for trade-in numbers and delivery timelines.
+              <span className="font-mono text-white">{regionalDesk.displayPhone}</span> ({regionalDesk.deskName})
+              directly on WhatsApp for trade-in numbers and delivery timelines.
             </p>
           </div>
 
-          <div className="lg:col-span-6 bg-[#14171D] rounded-2xl border border-white/10 p-5 sm:p-7 space-y-4">
+          <form
+            onSubmit={handleBookTestDrive}
+            className="lg:col-span-6 bg-[#14171D] rounded-2xl border border-white/10 p-5 sm:p-7 space-y-4"
+          >
             <div className="grid sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor="td-country" className="block text-xs font-medium text-[#C7CCD6] mb-1">
+                  Country / Market
+                </label>
+                <select
+                  id="td-country"
+                  value={tdCountry}
+                  onChange={(e) => setTdCountry(e.target.value as CountryCode)}
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0B0D10] text-sm text-white focus:outline-none focus:border-white"
+                >
+                  {SUPPORTED_COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label htmlFor="td-model" className="block text-xs font-medium text-[#C7CCD6] mb-1">
                   Model Interest
@@ -153,6 +284,21 @@ export function ConciergeProcessSection({settings}: ConciergeProcessSectionProps
                   ))}
                 </select>
               </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor="td-date" className="block text-xs font-medium text-[#C7CCD6] mb-1">
+                  Preferred Date
+                </label>
+                <input
+                  id="td-date"
+                  type="date"
+                  value={preferredDate}
+                  onChange={(e) => setPreferredDate(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0B0D10] text-sm text-white focus:outline-none focus:border-white"
+                />
+              </div>
 
               <div>
                 <label htmlFor="td-slot" className="block text-xs font-medium text-[#C7CCD6] mb-1">
@@ -164,17 +310,17 @@ export function ConciergeProcessSection({settings}: ConciergeProcessSectionProps
                   onChange={(e) => setSlot(e.target.value)}
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0B0D10] text-sm text-white focus:outline-none focus:border-white"
                 >
-                  <option>Tomorrow · Morning (9am–12pm)</option>
-                  <option>Tomorrow · Afternoon (1pm–5pm)</option>
-                  <option>This Weekend · Private Hub Tour</option>
+                  <option>Morning (9am–12pm)</option>
+                  <option>Afternoon (1pm–5pm)</option>
+                  <option>Weekend Private Hub Tour</option>
                 </select>
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3.5">
+            <div className="grid sm:grid-cols-3 gap-3.5">
               <div>
                 <label htmlFor="td-name" className="block text-xs font-medium text-[#C7CCD6] mb-1">
-                  Your Name (Optional)
+                  Your Name
                 </label>
                 <input
                   id="td-name"
@@ -188,30 +334,77 @@ export function ConciergeProcessSection({settings}: ConciergeProcessSectionProps
 
               <div>
                 <label htmlFor="td-city" className="block text-xs font-medium text-[#C7CCD6] mb-1">
-                  City (Optional)
+                  Location / City
                 </label>
                 <input
                   id="td-city"
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="San Francisco, CA"
+                  placeholder="London / Zurich / Austin"
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0B0D10] text-sm text-white placeholder:text-[#6B7280] focus:outline-none focus:border-white"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="td-contact" className="block text-xs font-medium text-[#C7CCD6] mb-1">
+                  WhatsApp / Email
+                </label>
+                <input
+                  id="td-contact"
+                  type="text"
+                  value={contactInput}
+                  onChange={(e) => setContactInput(e.target.value)}
+                  placeholder="+44 7700 900123"
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0B0D10] text-sm text-white placeholder:text-[#6B7280] focus:outline-none focus:border-white"
                 />
               </div>
             </div>
 
-            <a
-              href={testDriveWhatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#15803D] hover:bg-[#166534] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <MessageCircle className="w-4 h-4" aria-hidden="true" />
-              <span>Message on WhatsApp</span>
-              <ExternalLink className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
-            </a>
-          </div>
+            {bookingResult && (
+              <div className="rounded-xl bg-[#166534]/30 border border-[#22C55E]/40 p-3.5 text-xs space-y-1.5">
+                <p className="font-semibold text-white inline-flex items-center gap-1.5">
+                  <Check className="w-4 h-4 text-[#4ADE80]" aria-hidden="true" />
+                  <span>
+                    Test Drive Logged · Ref{' '}
+                    <span className="font-mono">{bookingResult.referenceId}</span> · PIN{' '}
+                    <span className="font-mono">{bookingResult.verificationCode}</span>
+                  </span>
+                </p>
+                <a
+                  href={bookingResult.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#4ADE80] underline"
+                >
+                  <span>Open WhatsApp confirmation with {regionalDesk.deskName}</span>
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            )}
+
+            <div className="grid sm:grid-cols-2 gap-3 pt-1">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-white hover:bg-[#E5E7EB] text-[#111318] text-sm font-semibold transition-all cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? 'Logging Request...' : 'Request Test Drive'}
+              </button>
+
+              <a
+                href={instantWhatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => recordWhatsAppClick(chosenModel.id, tdCountry, 'test-drive')}
+                className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#15803D] hover:bg-[#166534] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                <span>Message on WhatsApp</span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
+              </a>
+            </div>
+          </form>
         </div>
       </section>
     </>
