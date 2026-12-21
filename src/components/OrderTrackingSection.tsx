@@ -148,7 +148,7 @@ export function OrderTrackingSection({
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <div className="text-right">
+                <div className="sm:text-right">
                   <p className="text-xs text-[#646A78]">Current Status</p>
                   <p className="font-display text-sm font-bold text-[#15803D]">{result.status}</p>
                 </div>
@@ -156,7 +156,7 @@ export function OrderTrackingSection({
                   href={supportUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Ask Concierge</span>

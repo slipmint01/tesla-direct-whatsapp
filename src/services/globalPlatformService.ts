@@ -201,38 +201,38 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfig = {
   supportedCurrencies: SUPPORTED_CURRENCIES.map((c) => c.code),
   regionalWhatsApp: {
     global: {
-      digits: DEFAULT_WHATSAPP_SETTINGS.whatsappDigits,
-      displayPhone: DEFAULT_WHATSAPP_SETTINGS.displayPhone,
-      deskName: 'Tesla Direct Global Desk',
-      supportPhone: DEFAULT_WHATSAPP_SETTINGS.displayPhone,
+      digits: '',
+      displayPhone: '',
+      deskName: 'Global Enquiries Desk',
+      supportPhone: '',
       guideNote: 'Global allocation confirmation, VIN check, and logistics scheduling.',
     },
     northAmerica: {
-      digits: DEFAULT_WHATSAPP_SETTINGS.whatsappDigits,
-      displayPhone: DEFAULT_WHATSAPP_SETTINGS.displayPhone,
+      digits: '',
+      displayPhone: '',
       deskName: 'North America Sales Desk',
-      supportPhone: DEFAULT_WHATSAPP_SETTINGS.displayPhone,
+      supportPhone: '',
       guideNote: 'NACS vehicles ready for US/Canada hub pickup or enclosed home delivery.',
     },
     europe: {
-      digits: DEFAULT_WHATSAPP_SETTINGS.whatsappDigits,
-      displayPhone: DEFAULT_WHATSAPP_SETTINGS.displayPhone,
+      digits: '',
+      displayPhone: '',
       deskName: 'Europe & UK Sales Desk',
-      supportPhone: DEFAULT_WHATSAPP_SETTINGS.displayPhone,
+      supportPhone: '',
       guideNote: 'EU/UK CCS2 specification check, CoC documentation, and VAT/customs guidance.',
     },
     asiaPacific: {
-      digits: DEFAULT_WHATSAPP_SETTINGS.whatsappDigits,
-      displayPhone: DEFAULT_WHATSAPP_SETTINGS.displayPhone,
+      digits: '',
+      displayPhone: '',
       deskName: 'Asia-Pacific Sales Desk',
-      supportPhone: DEFAULT_WHATSAPP_SETTINGS.displayPhone,
+      supportPhone: '',
       guideNote: 'RHD/LHD market specification, port clearance, and local registration dossier.',
     },
     other: {
-      digits: DEFAULT_WHATSAPP_SETTINGS.whatsappDigits,
-      displayPhone: DEFAULT_WHATSAPP_SETTINGS.displayPhone,
+      digits: '',
+      displayPhone: '',
       deskName: 'International Export Desk',
-      supportPhone: DEFAULT_WHATSAPP_SETTINGS.displayPhone,
+      supportPhone: '',
       guideNote: 'International sourcing, Ro-Ro/container sea freight, and pre-shipment inspection.',
     },
   },
@@ -363,23 +363,48 @@ export function resolveRegionalWhatsApp(
 ): RegionalWhatsAppEntry {
   const country = getCountryByCode(countryCode);
   const targetKey: RegionalDeskKey = overrideRegion || country.region;
+
+  const globalEntry = globalConfig.regionalWhatsApp?.global;
+  const hasExplicitGlobalDigits =
+    Boolean(globalEntry?.digits) && WHATSAPP_DIGITS_REGEX.test(globalEntry.digits);
+
+  const centralDigits = hasExplicitGlobalDigits
+    ? globalEntry.digits
+    : baseSettings.whatsappDigits || DEFAULT_WHATSAPP_SETTINGS.whatsappDigits;
+
+  const centralDisplayPhone = hasExplicitGlobalDigits
+    ? globalEntry.displayPhone || `+${globalEntry.digits}`
+    : baseSettings.displayPhone || DEFAULT_WHATSAPP_SETTINGS.displayPhone;
+
+  const centralSupportPhone =
+    (globalEntry?.supportPhone || '').trim() || centralDisplayPhone;
+
   const candidate = globalConfig.regionalWhatsApp?.[targetKey];
+  const hasRegionalDigits =
+    targetKey !== 'global' &&
+    Boolean(candidate?.digits) &&
+    WHATSAPP_DIGITS_REGEX.test(candidate.digits);
 
-  if (candidate && WHATSAPP_DIGITS_REGEX.test(candidate.digits)) {
-    return candidate;
-  }
-
-  const globalFallback = globalConfig.regionalWhatsApp?.global;
-  if (globalFallback && WHATSAPP_DIGITS_REGEX.test(globalFallback.digits)) {
-    return globalFallback;
+  if (hasRegionalDigits && candidate) {
+    return {
+      digits: candidate.digits,
+      displayPhone: candidate.displayPhone || `+${candidate.digits}`,
+      deskName: candidate.deskName || globalEntry?.deskName || baseSettings.conciergeLabel,
+      supportPhone: (candidate.supportPhone || '').trim() || centralSupportPhone,
+      guideNote: candidate.guideNote || globalEntry?.guideNote || '',
+    };
   }
 
   return {
-    digits: baseSettings.whatsappDigits || DEFAULT_WHATSAPP_SETTINGS.whatsappDigits,
-    displayPhone: baseSettings.displayPhone || DEFAULT_WHATSAPP_SETTINGS.displayPhone,
-    deskName: baseSettings.conciergeLabel || DEFAULT_WHATSAPP_SETTINGS.conciergeLabel,
-    supportPhone: baseSettings.displayPhone || DEFAULT_WHATSAPP_SETTINGS.displayPhone,
-    guideNote: '',
+    digits: centralDigits,
+    displayPhone: centralDisplayPhone,
+    deskName:
+      candidate?.deskName ||
+      globalEntry?.deskName ||
+      baseSettings.conciergeLabel ||
+      DEFAULT_WHATSAPP_SETTINGS.conciergeLabel,
+    supportPhone: (candidate?.supportPhone || '').trim() || centralSupportPhone,
+    guideNote: candidate?.guideNote || globalEntry?.guideNote || '',
   };
 }
 
@@ -473,15 +498,33 @@ export async function saveGlobalConfig(
 }
 
 function sanitizeRegionEntry(entry: RegionalWhatsAppEntry): RegionalWhatsAppEntry {
-  const digits = sanitizePhoneDigits(entry.digits || entry.displayPhone);
-  if (!WHATSAPP_DIGITS_REGEX.test(digits)) {
-    throw new Error(`Invalid WhatsApp number for ${entry.deskName || 'regional desk'}. Include country code (7-16 digits).`);
+  const cleanDisplay = (entry.displayPhone || '').trim().slice(0, 28);
+  const rawDigits = sanitizePhoneDigits(cleanDisplay || entry.digits || '');
+
+  if (cleanDisplay.length > 0 && !WHATSAPP_DIGITS_REGEX.test(rawDigits)) {
+    throw new Error(
+      `Invalid WhatsApp number for ${entry.deskName || 'regional desk'}. Leave blank to use the central number, or enter 7–16 digits with country code.`
+    );
   }
+
+  if (cleanDisplay.length > 0 && cleanDisplay.length < 7) {
+    throw new Error(
+      `Display phone for ${entry.deskName || 'regional desk'} must be at least 7 characters or left blank.`
+    );
+  }
+
+  const cleanSupport = (entry.supportPhone || '').trim().slice(0, 28);
+  if (cleanSupport.length > 0 && cleanSupport.length < 7) {
+    throw new Error(
+      `Customer support contact for ${entry.deskName || 'regional desk'} must be at least 7 characters or left blank.`
+    );
+  }
+
   return {
-    digits,
-    displayPhone: (entry.displayPhone || `+${digits}`).trim().slice(0, 28),
+    digits: cleanDisplay.length > 0 ? rawDigits : '',
+    displayPhone: cleanDisplay,
     deskName: (entry.deskName || 'Sales Desk').trim().slice(0, 64),
-    supportPhone: (entry.supportPhone || entry.displayPhone || `+${digits}`).trim().slice(0, 28),
+    supportPhone: cleanSupport,
     guideNote: (entry.guideNote || 'Direct regional concierge support.').trim().slice(0, 240),
   };
 }

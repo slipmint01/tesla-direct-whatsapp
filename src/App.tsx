@@ -248,10 +248,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F7F8] text-[#111318]">
+    <div className="min-h-dvh flex flex-col bg-[#F7F7F8] text-[#111318] overflow-x-clip">
       <TopBar quickOrderUrl={quickOrderUrl} language={prefs.language} />
 
-      <main className="flex-1">
+      <main className="flex-1 min-w-0">
         <GlobalContextBar
           country={prefs.country}
           currency={prefs.currency}

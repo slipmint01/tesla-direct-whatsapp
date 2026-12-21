@@ -10,6 +10,17 @@
   html {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    scroll-padding-top: 4.5rem;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    min-height: 100dvh;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -29,13 +40,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Hide scrollbars cleanly on horizontal mobile tab strip */
+/* Hide scrollbars cleanly on horizontal mobile strips without horizontal page bleed */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -231,19 +231,20 @@ export function AdminPage({
   ];
 
   return (
-    <div className="min-h-screen bg-[#F7F7F8] text-[#111318] flex flex-col">
-      <header className="sticky top-0 z-30 h-14 md:h-16 bg-white/95 backdrop-blur-md border-b border-black/8">
-        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+    <div className="min-h-dvh bg-[#F7F7F8] text-[#111318] flex flex-col overflow-x-clip">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-black/8 pt-[env(safe-area-inset-top)] transform-gpu">
+        <div className="max-w-6xl mx-auto min-h-14 md:min-h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
           <button
             type="button"
             onClick={onNavigateHome}
-            className="min-h-[40px] inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#111318] hover:text-[#E82127] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-semibold text-[#111318] hover:text-[#E82127] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Back to Storefront</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="sm:hidden">Storefront</span>
+            <span className="hidden sm:inline">Back to Storefront</span>
           </button>
 
-          <span className="font-display text-sm sm:text-base font-bold tracking-[0.1em] uppercase text-[#111318] whitespace-nowrap shrink-0">
+          <span className="font-display text-xs sm:text-base font-bold tracking-[0.08em] sm:tracking-[0.1em] uppercase text-[#111318] truncate">
             Tesla Direct Admin
           </span>
 
@@ -252,10 +253,10 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="min-h-[40px] px-3.5 py-1.5 rounded-lg border border-black/15 hover:bg-black/5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-lg border border-black/15 hover:bg-black/5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Sign Out</span>
+                <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign Out</span>
               </button>
             ) : (
               <span className="font-mono text-xs text-[#646A78] whitespace-nowrap shrink-0">
@@ -266,7 +267,7 @@ export function AdminPage({
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
         {!authReady ? (
           <div className="bg-white rounded-2xl border border-black/8 p-8 text-center text-sm text-[#525866]">
             Checking admin session...
@@ -523,6 +524,7 @@ export function AdminPage({
             {activeTab === 'global' && (
               <AdminGlobalWhatsAppTab
                 globalConfig={globalConfig}
+                baseSettings={settings}
                 adminEmail={user.email || BOOTSTRAPPED_ADMIN_EMAIL}
               />
             )}

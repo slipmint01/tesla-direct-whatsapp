@@ -138,12 +138,12 @@ export function InventorySection({
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 p-1 bg-[#F1F2F4] rounded-xl">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+            <div className="flex items-center gap-1 p-1 bg-[#F1F2F4] rounded-xl max-w-full overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setMarketScope('all')}
-                className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                   marketScope === 'all' ? 'bg-white text-[#111318] shadow-sm' : 'text-[#525866]'
                 }`}
               >
@@ -152,7 +152,7 @@ export function InventorySection({
               <button
                 type="button"
                 onClick={() => setMarketScope('local')}
-                className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                   marketScope === 'local' ? 'bg-white text-[#111318] shadow-sm' : 'text-[#525866]'
                 }`}
               >
@@ -163,7 +163,7 @@ export function InventorySection({
             <div
               role="group"
               aria-label="Filter inventory by body style"
-              className="flex items-center gap-1 p-1 bg-[#F1F2F4] rounded-xl self-start sm:self-auto"
+              className="flex items-center gap-1 p-1 bg-[#F1F2F4] rounded-xl self-start sm:self-auto max-w-full overflow-x-auto no-scrollbar"
             >
               {FILTER_OPTIONS.map((option) => {
                 const active = categoryFilter === option;
@@ -172,7 +172,7 @@ export function InventorySection({
                     key={option}
                     type="button"
                     onClick={() => setCategoryFilter(option)}
-                    className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? 'bg-white text-[#111318] shadow-sm'
                         : 'text-[#525866] hover:text-[#111318]'
@@ -206,7 +206,7 @@ export function InventorySection({
               return (
                 <article
                   key={unit.id}
-                  className="group bg-[#FAFAFB] rounded-2xl border border-black/8 overflow-hidden flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5"
+                  className="group min-w-0 bg-[#FAFAFB] rounded-2xl border border-black/8 overflow-hidden flex flex-col justify-between transition-transform duration-200 sm:hover:-translate-y-0.5"
                 >
                   <div>
                     <div className="aspect-[4/3] w-full bg-[#161920] overflow-hidden">
@@ -214,7 +214,9 @@ export function InventorySection({
                         src={unit.image}
                         alt={`${unit.year} Tesla ${unit.modelName} ${unit.trimName} in ${unit.paintName}`}
                         fallbackTitle={`Tesla ${unit.modelName}`}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                        aspectWidth={800}
+                        aspectHeight={600}
+                        className="w-full h-full object-cover transition-transform duration-300 sm:group-hover:scale-[1.02]"
                       />
                     </div>
 
@@ -260,16 +262,16 @@ export function InventorySection({
                   </div>
 
                   <div className="px-5 pb-5 pt-3 border-t border-black/6 flex items-center justify-between gap-3 bg-white">
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-mono text-base font-bold text-[#111318] tabular-nums">
                         {formatCurrency(unit.price)}
                       </p>
                       {converted ? (
-                        <p className="text-xs text-[#15803D] font-mono tabular-nums">
+                        <p className="text-xs text-[#15803D] font-mono tabular-nums truncate">
                           ≈ {converted} ind. · {unit.location}
                         </p>
                       ) : (
-                        <p className="text-xs text-[#646A78] tabular-nums">
+                        <p className="text-xs text-[#646A78] tabular-nums truncate">
                           {formatCurrency(unit.monthlyEst)}/mo · {unit.location}
                         </p>
                       )}

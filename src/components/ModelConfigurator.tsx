@@ -1,12 +1,14 @@
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {
   Bookmark,
   Check,
   ChevronDown,
   ChevronUp,
+  Expand,
   ExternalLink,
   Heart,
   MessageCircle,
+  X,
 } from 'lucide-react';
 import {
   CountryCode,
@@ -35,6 +37,8 @@ import {
   resolveRegionalWhatsApp,
   SavedConfiguration,
 } from '../services/globalPlatformService';
+import {MODEL_ANGLE_GALLERIES} from '../data/showroomGallery';
+import {useScrollLock} from '../hooks/useScrollLock';
 import {ModelGuideKey, WhatsAppSettings} from '../services/whatsappSettings';
 import {ShowroomImage} from './ShowroomImage';
 
@@ -98,6 +102,33 @@ export function ModelConfigurator({
   const [showPreview, setShowPreview] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [loggedRef, setLoggedRef] = useState<{ref: string; pin: string} | null>(null);
+  const [angleIndex, setAngleIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+
+  const modelAngles = MODEL_ANGLE_GALLERIES[activeModel.id as ModelGuideKey] ?? [
+    {
+      id: `${activeModel.id}-default`,
+      label: 'Studio Exterior',
+      imageUrl: activeModel.image,
+      alt: `Tesla ${activeModel.name}`,
+    },
+  ];
+  const currentAngle = modelAngles[angleIndex] ?? modelAngles[0];
+
+  useScrollLock(isLightboxOpen);
+
+  useEffect(() => {
+    setAngleIndex(0);
+  }, [activeModel.id]);
+
+  useEffect(() => {
+    if (!isLightboxOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setIsLightboxOpen(false);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isLightboxOpen]);
 
   const trimIndex = trimIndices[activeModel.id] ?? 0;
   const paintIndex = paintIndices[activeModel.id] ?? 0;
@@ -269,16 +300,60 @@ export function ModelConfigurator({
 
         <div className="grid lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           {/* Visual & Performance Spec Column */}
-          <div className="lg:col-span-7 space-y-5 lg:sticky lg:top-24">
+          <div className="min-w-0 lg:col-span-7 space-y-5 lg:sticky lg:top-24">
             <div className="bg-white rounded-2xl border border-black/8 overflow-hidden">
-              <div className="aspect-[4/3] w-full bg-[#161920] relative overflow-hidden">
+              <div className="aspect-[4/3] w-full bg-[#161920] relative overflow-hidden group">
                 <ShowroomImage
-                  src={activeModel.image}
-                  alt={`Tesla ${activeModel.name} in ${activePaint.name}`}
+                  src={currentAngle.imageUrl}
+                  alt={`${currentAngle.alt} — ${activePaint.name}`}
                   fallbackTitle={`Tesla ${activeModel.name}`}
+                  aspectWidth={1200}
+                  aspectHeight={900}
                   className="w-full h-full object-cover"
                 />
+                <button
+                  type="button"
+                  onClick={() => setIsLightboxOpen(true)}
+                  aria-label={`Expand ${activeModel.name} ${currentAngle.label} photograph`}
+                  className="absolute top-3 right-3 min-h-[44px] px-3 py-1.5 rounded-lg bg-black/60 hover:bg-black/85 backdrop-blur-sm border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer"
+                >
+                  <Expand className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Inspect</span>
+                </button>
               </div>
+
+              {modelAngles.length > 1 && (
+                <div className="px-4 py-3 bg-[#FAFAFB] border-t border-black/6 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
+                  {modelAngles.map((shot, idx) => {
+                    const activeShot = idx === angleIndex;
+                    return (
+                      <button
+                        key={shot.id}
+                        type="button"
+                        onClick={() => setAngleIndex(idx)}
+                        aria-pressed={activeShot}
+                        className={`flex items-center gap-2.5 pr-3 p-1 rounded-xl border text-left transition-all shrink-0 cursor-pointer ${
+                          activeShot
+                            ? 'border-[#111318] bg-white shadow-xs'
+                            : 'border-black/8 bg-white/70 hover:bg-white'
+                        }`}
+                      >
+                        <div className="w-14 aspect-[4/3] rounded-lg overflow-hidden bg-[#161920] shrink-0">
+                          <ShowroomImage
+                            src={shot.imageUrl}
+                            alt={shot.label}
+                            fallbackTitle={activeModel.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <span className="text-xs font-semibold text-[#111318] whitespace-nowrap">
+                          {shot.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="p-5 sm:p-6 border-t border-black/6">
                 <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
@@ -289,13 +364,13 @@ export function ModelConfigurator({
                     <p className="text-sm text-[#525866] mt-1">{activeModel.tagline}</p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {onToggleFavourite && (
                       <button
                         type="button"
                         onClick={() => onToggleFavourite(activeModel.id as ModelGuideKey)}
                         aria-label={isFavourite ? 'Remove from favourites' : 'Save to favourites'}
-                        className={`min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                           isFavourite
                             ? 'border-[#E82127]/30 bg-[#FEF2F2] text-[#B91C1C]'
                             : 'border-black/12 text-[#373B45] hover:bg-black/5'
@@ -313,7 +388,7 @@ export function ModelConfigurator({
                       <button
                         type="button"
                         onClick={handleSaveConfig}
-                        className="min-h-[40px] px-3 py-1.5 rounded-lg border border-black/12 text-[#373B45] hover:bg-black/5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg border border-black/12 text-[#373B45] hover:bg-black/5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{savedNotice ? 'Saved!' : 'Save Build'}</span>
@@ -360,10 +435,10 @@ export function ModelConfigurator({
           </div>
 
           {/* Contiguous Purchase & Direct WhatsApp Order Module */}
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-black/8 p-5 sm:p-6 space-y-6">
+          <div className="min-w-0 lg:col-span-5 bg-white rounded-2xl border border-black/8 p-4 sm:p-6 space-y-6">
             {/* Payment & Multi-Currency Display */}
-            <div className="flex items-start justify-between gap-4 pb-5 border-b border-black/8">
-              <div>
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-5 border-b border-black/8">
+              <div className="min-w-0">
                 <p className="text-xs text-[#646A78]">
                   {paymentMode === 'Cash' ? 'Reference Cash Price (USD Base)' : 'Estimated 72-mo Finance'}
                 </p>
@@ -390,7 +465,7 @@ export function ModelConfigurator({
                     key={mode}
                     type="button"
                     onClick={() => setPaymentMode(mode)}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                       paymentMode === mode
                         ? 'bg-white text-[#111318] shadow-sm'
                         : 'text-[#525866] hover:text-[#111318]'
@@ -492,7 +567,7 @@ export function ModelConfigurator({
                   </span>
                 </span>
               </div>
-              <div className="flex items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                 {activeModel.paints.map((paint, index) => {
                   const selected = index === paintIndex;
                   return (
@@ -659,7 +734,7 @@ export function ModelConfigurator({
                 )}
               </button>
               {showPreview && (
-                <pre className="px-3.5 pb-3.5 text-xs font-mono text-[#373B45] whitespace-pre-wrap leading-relaxed border-t border-black/6 pt-3">
+                <pre className="px-3.5 pb-3.5 text-xs font-mono text-[#373B45] whitespace-pre-wrap break-words leading-relaxed border-t border-black/6 pt-3">
                   {buildSmartWhatsAppMessage(orderDraft, settings, smartContext)}
                 </pre>
               )}
@@ -679,13 +754,81 @@ export function ModelConfigurator({
               onClick={handleOrderClick}
               className="w-full min-h-[50px] px-5 py-3.5 rounded-xl bg-[#15803D] hover:bg-[#166534] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center justify-center gap-2.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D]"
             >
-              <MessageCircle className="w-5 h-5" aria-hidden="true" />
+              <MessageCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Order {activeModel.name} on WhatsApp</span>
-              <ExternalLink className="w-4 h-4 opacity-80" aria-hidden="true" />
+              <ExternalLink className="w-4 h-4 opacity-80 shrink-0" aria-hidden="true" />
             </a>
           </div>
         </div>
       </div>
+
+      {isLightboxOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Tesla ${activeModel.name} — ${currentAngle.label}`}
+          className="fixed inset-0 z-50 h-[100dvh] w-full overflow-hidden overscroll-contain bg-[#050608]/95 backdrop-blur-md flex flex-col justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6"
+          onClick={() => setIsLightboxOpen(false)}
+        >
+          <div
+            className="flex items-center justify-between gap-4 text-white min-w-0 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-wider text-[#9CA3AF] truncate">
+                {modelYear} Tesla {activeModel.name} · {activePaint.name}
+              </p>
+              <h3 className="font-display text-base sm:text-lg font-bold text-white truncate">
+                {currentAngle.label}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsLightboxOpen(false)}
+              aria-label="Close photograph viewer"
+              className="min-h-[44px] min-w-[44px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div
+            className="flex-1 min-h-0 flex items-center justify-center my-3 sm:my-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={currentAngle.imageUrl}
+              alt={`${currentAngle.alt} — ${activePaint.name}`}
+              referrerPolicy="no-referrer"
+              decoding="async"
+              className="max-h-[62dvh] sm:max-h-[72dvh] max-w-full w-auto h-auto object-contain rounded-xl shadow-2xl"
+            />
+          </div>
+
+          {modelAngles.length > 1 && (
+            <div
+              className="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-1 shrink-0 max-w-full"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {modelAngles.map((shot, idx) => (
+                <button
+                  key={shot.id}
+                  type="button"
+                  onClick={() => setAngleIndex(idx)}
+                  aria-label={`View ${shot.label}`}
+                  className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    idx === angleIndex
+                      ? 'bg-white text-[#111318]'
+                      : 'bg-white/10 text-white hover:bg-white/20'
+                  }`}
+                >
+                  {shot.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

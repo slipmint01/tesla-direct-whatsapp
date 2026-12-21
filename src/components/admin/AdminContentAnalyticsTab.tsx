@@ -1,6 +1,8 @@
 import {FormEvent, useState} from 'react';
 import {Check, Plus, Trash2} from 'lucide-react';
 import {getRegionLabel, ORDER_STATUS_PIPELINE} from '../../data/globalMarkets';
+import {SHOWROOM_ASSET_PRESETS} from '../../data/showroomGallery';
+import {ShowroomImage} from '../ShowroomImage';
 import {
   ContentFaq,
   CustomerEnquiry,
@@ -291,70 +293,126 @@ export function AdminContentAnalyticsTab({
 
       {/* Delivery Gallery Management */}
       <section className="bg-white rounded-2xl border border-black/8 p-5 sm:p-7 space-y-5">
-        <h2 className="font-display text-lg font-bold text-[#111318]">
-          Delivery Gallery Manager ({gallery.length})
-        </h2>
+        <div>
+          <h2 className="font-display text-lg font-bold text-[#111318]">
+            Delivery Gallery Manager ({gallery.length})
+          </h2>
+          <p className="text-xs text-[#525866] mt-1">
+            Published photos appear automatically inside the storefront Global Showroom &amp; Delivery Gallery.
+          </p>
+        </div>
 
-        <form onSubmit={handleAddGallery} className="grid sm:grid-cols-4 gap-3 bg-[#FAFAFB] p-4 rounded-xl border border-black/8">
-          <input
-            type="text"
-            required
-            value={galTitle}
-            onChange={(e) => setGalTitle(e.target.value)}
-            placeholder="Title (e.g. Model Y Handover)"
-            className="min-h-[40px] px-3 py-2 rounded-lg border border-black/15 bg-white text-xs"
-          />
-          <input
-            type="text"
-            required
-            value={galDest}
-            onChange={(e) => setGalDest(e.target.value)}
-            placeholder="Destination (e.g. Oslo, Norway)"
-            className="min-h-[40px] px-3 py-2 rounded-lg border border-black/15 bg-white text-xs"
-          />
-          <input
-            type="text"
-            required
-            value={galModel}
-            onChange={(e) => setGalModel(e.target.value)}
-            placeholder="Tesla Model"
-            className="min-h-[40px] px-3 py-2 rounded-lg border border-black/15 bg-white text-xs"
-          />
-          <input
-            type="text"
-            required
-            value={galImageUrl}
-            onChange={(e) => setGalImageUrl(e.target.value)}
-            placeholder="Image Path / URL"
-            className="min-h-[40px] px-3 py-2 rounded-lg border border-black/15 bg-white font-mono text-xs"
-          />
-          <button
-            type="submit"
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#111318] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Add Delivery Photo</span>
-          </button>
+        <form onSubmit={handleAddGallery} className="bg-[#FAFAFB] p-4 rounded-xl border border-black/8 grid lg:grid-cols-12 gap-4 items-start">
+          <div className="min-w-0 lg:col-span-8 grid sm:grid-cols-2 gap-3">
+            <input
+              type="text"
+              required
+              value={galTitle}
+              onChange={(e) => setGalTitle(e.target.value)}
+              placeholder="Title (e.g. Model Y Performance Handover)"
+              className="min-h-[40px] px-3 py-2 rounded-lg border border-black/15 bg-white text-xs"
+            />
+            <input
+              type="text"
+              required
+              value={galDest}
+              onChange={(e) => setGalDest(e.target.value)}
+              placeholder="Destination (e.g. Oslo, Norway)"
+              className="min-h-[40px] px-3 py-2 rounded-lg border border-black/15 bg-white text-xs"
+            />
+            <select
+              value={galModel}
+              onChange={(e) => setGalModel(e.target.value)}
+              aria-label="Select Tesla model"
+              className="min-h-[40px] px-3 py-2 rounded-lg border border-black/15 bg-white text-xs"
+            >
+              <option value="Model 3">Model 3</option>
+              <option value="Model Y">Model Y</option>
+              <option value="Model S">Model S</option>
+              <option value="Model S Plaid">Model S Plaid</option>
+              <option value="Model X">Model X</option>
+              <option value="Model X Plaid">Model X Plaid</option>
+              <option value="Cybertruck">Cybertruck</option>
+            </select>
+            <select
+              value=""
+              onChange={(e) => {
+                const chosen = SHOWROOM_ASSET_PRESETS.find((p) => p.imageUrl === e.target.value);
+                if (chosen) {
+                  setGalImageUrl(chosen.imageUrl);
+                  setGalModel(chosen.modelName);
+                }
+              }}
+              aria-label="Pick a built-in Tesla showroom photo"
+              className="min-h-[40px] px-3 py-2 rounded-lg border border-black/15 bg-white text-xs text-[#111318]"
+            >
+              <option value="">Choose built-in Tesla photo preset...</option>
+              {SHOWROOM_ASSET_PRESETS.map((preset) => (
+                <option key={preset.imageUrl} value={preset.imageUrl}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              value={galImageUrl}
+              onChange={(e) => setGalImageUrl(e.target.value)}
+              placeholder="Image Path / HTTPS URL"
+              className="sm:col-span-2 min-h-[40px] px-3 py-2 rounded-lg border border-black/15 bg-white font-mono text-xs"
+            />
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#111318] hover:bg-[#1E222B] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Add Photo to Gallery</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="min-w-0 lg:col-span-4 space-y-1.5">
+            <p className="text-[11px] font-medium text-[#525866]">Live Thumbnail Preview</p>
+            <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#161920] border border-black/10">
+              <ShowroomImage
+                src={galImageUrl}
+                alt="New gallery photo preview"
+                fallbackTitle={galModel}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
         </form>
 
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {gallery.map((photo) => (
-            <div key={photo.id} className="rounded-xl border border-black/10 p-3 flex items-center justify-between gap-2 bg-[#FAFAFB]">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[#111318] truncate">{photo.title}</p>
-                <p className="text-[11px] text-[#525866] truncate">
-                  {photo.modelName} · {photo.destination}
-                </p>
+            <div key={photo.id} className="rounded-xl border border-black/10 overflow-hidden bg-[#FAFAFB] flex flex-col">
+              <div className="aspect-[4/3] bg-[#161920]">
+                <ShowroomImage
+                  src={photo.imageUrl}
+                  alt={photo.title}
+                  fallbackTitle={photo.modelName}
+                  className="w-full h-full object-cover"
+                />
               </div>
-              {photo.createdAt && (
-                <button
-                  type="button"
-                  onClick={() => deleteDeliveryGalleryItem(photo.id)}
-                  className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#FECACA] text-[#B91C1C] text-xs cursor-pointer shrink-0"
-                >
-                  Delete
-                </button>
-              )}
+              <div className="p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#111318] truncate">{photo.title}</p>
+                  <p className="text-[11px] text-[#525866] truncate">
+                    {photo.modelName} · {photo.destination}
+                  </p>
+                </div>
+                {photo.createdAt && (
+                  <button
+                    type="button"
+                    onClick={() => deleteDeliveryGalleryItem(photo.id)}
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#FECACA] text-[#B91C1C] text-xs cursor-pointer shrink-0"
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>

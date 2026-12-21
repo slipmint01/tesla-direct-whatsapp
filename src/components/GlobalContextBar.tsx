@@ -47,9 +47,9 @@ export function GlobalContextBar({
 
   return (
     <div className="bg-[#111419] text-white border-b border-white/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-[#9CA3AF]">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-1.5 text-xs text-[#9CA3AF] min-w-0">
             <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <label htmlFor="global-country" className="sr-only">
               {copy.marketBar.destination}
@@ -58,7 +58,7 @@ export function GlobalContextBar({
               id="global-country"
               value={country}
               onChange={(e) => onChangeCountry(e.target.value as CountryCode)}
-              className="min-h-[36px] px-2.5 py-1 rounded-lg bg-[#1A1E26] border border-white/15 text-xs font-medium text-white focus:outline-none focus:border-white cursor-pointer"
+              className="min-h-[42px] sm:min-h-[36px] max-w-[148px] sm:max-w-none px-2.5 py-1 rounded-lg bg-[#1A1E26] border border-white/15 text-xs font-medium text-white focus:outline-none focus:border-white cursor-pointer"
             >
               {(visibleCountries.length > 0 ? visibleCountries : SUPPORTED_COUNTRIES).map((c) => (
                 <option key={c.code} value={c.code}>
@@ -76,7 +76,7 @@ export function GlobalContextBar({
               id="global-currency"
               value={currency}
               onChange={(e) => onChangeCurrency(e.target.value as CurrencyCode)}
-              className="min-h-[36px] px-2.5 py-1 rounded-lg bg-[#1A1E26] border border-white/15 text-xs font-mono font-medium text-white focus:outline-none focus:border-white cursor-pointer"
+              className="min-h-[42px] sm:min-h-[36px] px-2 py-1 rounded-lg bg-[#1A1E26] border border-white/15 text-xs font-mono font-medium text-white focus:outline-none focus:border-white cursor-pointer"
             >
               {(visibleCurrencies.length > 0 ? visibleCurrencies : SUPPORTED_CURRENCIES).map((cur) => (
                 <option key={cur.code} value={cur.code}>
@@ -94,7 +94,7 @@ export function GlobalContextBar({
               id="global-language"
               value={language}
               onChange={(e) => onChangeLanguage(e.target.value as LanguageCode)}
-              className="min-h-[36px] px-2.5 py-1 rounded-lg bg-[#1A1E26] border border-white/15 text-xs font-medium text-white focus:outline-none focus:border-white cursor-pointer"
+              className="min-h-[42px] sm:min-h-[36px] max-w-[110px] sm:max-w-none px-2 py-1 rounded-lg bg-[#1A1E26] border border-white/15 text-xs font-medium text-white focus:outline-none focus:border-white cursor-pointer"
             >
               {(visibleLanguages.length > 0 ? visibleLanguages : SUPPORTED_LANGUAGES).map((lang) => (
                 <option key={lang.code} value={lang.code}>
@@ -111,10 +111,10 @@ export function GlobalContextBar({
           )}
         </div>
 
-        <div className="flex items-center gap-3 text-xs">
+        <div className="flex items-center gap-2 sm:gap-3 text-xs">
           <a
             href="#saved-garage"
-            className="min-h-[36px] px-2.5 py-1 rounded-lg hover:bg-white/10 text-[#E5E7EB] hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[42px] sm:min-h-[36px] px-2 py-1 rounded-lg hover:bg-white/10 text-[#E5E7EB] hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
           >
             <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{copy.marketBar.saved}</span>
@@ -123,7 +123,7 @@ export function GlobalContextBar({
 
           <a
             href="#saved-garage"
-            className="min-h-[36px] px-2.5 py-1 rounded-lg hover:bg-white/10 text-[#E5E7EB] hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[42px] sm:min-h-[36px] px-2 py-1 rounded-lg hover:bg-white/10 text-[#E5E7EB] hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
           >
             <Heart className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{copy.marketBar.favourites}</span>

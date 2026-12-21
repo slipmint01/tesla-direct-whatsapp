@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {CarFront} from 'lucide-react';
 
 interface ShowroomImageProps {
@@ -7,6 +7,8 @@ interface ShowroomImageProps {
   className?: string;
   fallbackTitle?: string;
   priority?: boolean;
+  aspectWidth?: number;
+  aspectHeight?: number;
 }
 
 export function ShowroomImage({
@@ -15,10 +17,17 @@ export function ShowroomImage({
   className = 'w-full h-full object-cover',
   fallbackTitle = 'Tesla Showroom',
   priority = false,
+  aspectWidth = 1200,
+  aspectHeight = 900,
 }: ShowroomImageProps) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [hasError, setHasError] = useState(false);
 
-  if (hasError) {
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
+
+  if (hasError || !src) {
     return (
       <div
         className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#161920] via-[#1F242D] to-[#111318] text-white/80 p-6 text-center"
@@ -35,10 +44,15 @@ export function ShowroomImage({
 
   return (
     <img
+      ref={imgRef}
       src={src}
       alt={alt}
+      width={aspectWidth}
+      height={aspectHeight}
       referrerPolicy="no-referrer"
       loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={priority ? 'high' : 'auto'}
       onError={() => setHasError(true)}
       className={className}
     />

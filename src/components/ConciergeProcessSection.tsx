@@ -230,7 +230,7 @@ export function ConciergeProcessSection({
       {/* 04. Concierge Test Drive & Direct Lead Form */}
       <section id="concierge" className="py-12 sm:py-16 lg:py-20 bg-[#0B0D10] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-4">
+          <div className="min-w-0 lg:col-span-6 space-y-4">
             <p className="text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">
               04. Private Concierge &amp; Test Drive
             </p>
@@ -246,7 +246,7 @@ export function ConciergeProcessSection({
 
           <form
             onSubmit={handleBookTestDrive}
-            className="lg:col-span-6 bg-[#14171D] rounded-2xl border border-white/10 p-5 sm:p-7 space-y-4"
+            className="min-w-0 lg:col-span-6 bg-[#14171D] rounded-2xl border border-white/10 p-4 sm:p-7 space-y-4"
           >
             <div className="grid sm:grid-cols-2 gap-3.5">
               <div>

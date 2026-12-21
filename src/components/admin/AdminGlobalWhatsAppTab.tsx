@@ -15,15 +15,20 @@ import {
   RegionalDeskKey,
   saveGlobalConfig,
 } from '../../services/globalPlatformService';
-import {ModelGuideKey, sanitizePhoneDigits} from '../../services/whatsappSettings';
+import {
+  ModelGuideKey,
+  sanitizePhoneDigits,
+  WhatsAppSettings,
+} from '../../services/whatsappSettings';
 
 interface AdminGlobalWhatsAppTabProps {
   globalConfig: GlobalConfig;
+  baseSettings: WhatsAppSettings;
   adminEmail: string;
 }
 
 const DESK_LABELS: {key: RegionalDeskKey; label: string}[] = [
-  {key: 'global', label: 'Global Enquiries Desk'},
+  {key: 'global', label: 'Global Enquiries Desk (Central Override — Optional)'},
   {key: 'northAmerica', label: 'North America Desk'},
   {key: 'europe', label: 'Europe & UK Desk'},
   {key: 'asiaPacific', label: 'Asia-Pacific Desk'},
@@ -32,6 +37,7 @@ const DESK_LABELS: {key: RegionalDeskKey; label: string}[] = [
 
 export function AdminGlobalWhatsAppTab({
   globalConfig,
+  baseSettings,
   adminEmail,
 }: AdminGlobalWhatsAppTabProps) {
   const [draft, setDraft] = useState<GlobalConfig>(globalConfig);
@@ -99,7 +105,9 @@ export function AdminGlobalWhatsAppTab({
             [field]: value,
             digits:
               field === 'displayPhone'
-                ? sanitizePhoneDigits(nextDisplay) || current.digits
+                ? nextDisplay.trim()
+                  ? sanitizePhoneDigits(nextDisplay)
+                  : ''
                 : current.digits,
           },
         },
@@ -144,11 +152,19 @@ export function AdminGlobalWhatsAppTab({
     <form onSubmit={handleSave} className="space-y-8">
       {/* Regional WhatsApp Numbers */}
       <section className="bg-white rounded-2xl border border-black/8 p-5 sm:p-7 space-y-5">
-        <div className="flex items-center gap-2">
-          <Globe className="w-4 h-4 text-[#111318]" aria-hidden="true" />
-          <h2 className="font-display text-lg font-bold text-[#111318]">
-            Regional WhatsApp Desks &amp; Support Contacts
-          </h2>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Globe className="w-4 h-4 text-[#111318]" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold text-[#111318]">
+              Regional WhatsApp Desks &amp; Support Contacts
+            </h2>
+          </div>
+          <p className="text-xs text-[#525866] leading-relaxed">
+            All worldwide enquiries route by default to your central WhatsApp number in{' '}
+            <span className="font-semibold text-[#111318]">WhatsApp &amp; Models</span> (
+            <span className="font-mono text-[#111318]">{baseSettings.displayPhone}</span>). Leave
+            regional numbers and support fields blank unless you want a region-specific override.
+          </p>
         </div>
 
         <div className="grid gap-4">
@@ -165,13 +181,14 @@ export function AdminGlobalWhatsAppTab({
                 <div className="grid sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium text-[#525866] mb-1">
-                      Sales WhatsApp Number
+                      Sales WhatsApp Number (Optional)
                     </label>
                     <input
                       type="tel"
                       value={entry.displayPhone}
                       onChange={(e) => updateRegionField(key, 'displayPhone', e.target.value)}
-                      className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-black/15 bg-white font-mono text-xs text-[#111318]"
+                      placeholder={`Blank → central (${baseSettings.displayPhone})`}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-black/15 bg-white font-mono text-xs text-[#111318] placeholder:text-[#8B919E]"
                     />
                   </div>
                   <div>
@@ -187,13 +204,14 @@ export function AdminGlobalWhatsAppTab({
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-[#525866] mb-1">
-                      Customer Support Contact
+                      Customer Support Contact (Optional)
                     </label>
                     <input
                       type="text"
                       value={entry.supportPhone}
                       onChange={(e) => updateRegionField(key, 'supportPhone', e.target.value)}
-                      className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-black/15 bg-white font-mono text-xs text-[#111318]"
+                      placeholder={`Blank → central (${baseSettings.displayPhone})`}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-black/15 bg-white font-mono text-xs text-[#111318] placeholder:text-[#8B919E]"
                     />
                   </div>
                 </div>

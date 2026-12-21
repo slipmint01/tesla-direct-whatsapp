@@ -24,7 +24,7 @@ import {
   submitCustomerTestimonial,
 } from '../services/globalPlatformService';
 import {ModelGuideKey, WhatsAppSettings} from '../services/whatsappSettings';
-import {ShowroomImage} from './ShowroomImage';
+import {ShowroomGallerySection} from './ShowroomGallerySection';
 
 interface CustomerExperienceSectionProps {
   country: CountryCode;
@@ -109,7 +109,7 @@ export function CustomerExperienceSection({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Saved Configurations & Favourites */}
         <div className="grid lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-black/8 p-5 sm:p-6 space-y-4">
+          <div className="min-w-0 lg:col-span-7 bg-white rounded-2xl border border-black/8 p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-[#111318]">
                 {copy.marketBar.saved} ({savedConfigs.length})
@@ -171,14 +171,14 @@ export function CustomerExperienceSection({
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => {
                             onLoadSavedConfig(item.modelId);
                             document.getElementById('models')?.scrollIntoView({behavior: 'smooth'});
                           }}
-                          className="min-h-[38px] px-3 py-1.5 rounded-lg border border-black/15 bg-white text-xs font-semibold text-[#111318] cursor-pointer"
+                          className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-black/15 bg-white text-xs font-semibold text-[#111318] cursor-pointer"
                         >
                           Load
                         </button>
@@ -186,7 +186,7 @@ export function CustomerExperienceSection({
                           href={waUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#15803D] text-white text-xs font-semibold inline-flex items-center gap-1"
+                          className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg bg-[#15803D] text-white text-xs font-semibold inline-flex items-center gap-1"
                         >
                           <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Order</span>
@@ -195,7 +195,7 @@ export function CustomerExperienceSection({
                           type="button"
                           onClick={() => onRemoveSavedConfig(item.id)}
                           aria-label="Remove saved configuration"
-                          className="min-h-[38px] min-w-[38px] rounded-lg hover:bg-black/5 flex items-center justify-center text-[#646A78] hover:text-[#B91C1C] cursor-pointer"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] rounded-lg hover:bg-black/5 flex items-center justify-center text-[#646A78] hover:text-[#B91C1C] cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -207,7 +207,7 @@ export function CustomerExperienceSection({
             )}
           </div>
 
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-black/8 p-5 sm:p-6 space-y-4">
+          <div className="min-w-0 lg:col-span-5 bg-white rounded-2xl border border-black/8 p-4 sm:p-6 space-y-4">
             <h2 className="font-display text-lg font-bold text-[#111318]">
               {copy.marketBar.favourites} ({favourites.length})
             </h2>
@@ -235,14 +235,14 @@ export function CustomerExperienceSection({
                           From {formatCurrency(model.trims[0].cashPrice)} USD
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => {
                             onLoadSavedConfig(model.id);
                             document.getElementById('models')?.scrollIntoView({behavior: 'smooth'});
                           }}
-                          className="min-h-[36px] px-3 py-1 rounded-lg border border-black/15 bg-white text-xs font-semibold cursor-pointer"
+                          className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg border border-black/15 bg-white text-xs font-semibold cursor-pointer"
                         >
                           View
                         </button>
@@ -250,7 +250,7 @@ export function CustomerExperienceSection({
                           type="button"
                           onClick={() => onToggleFavourite(model.id)}
                           aria-label={`Remove Tesla ${model.name} from favourites`}
-                          className="min-h-[36px] min-w-[36px] rounded-lg hover:bg-black/5 flex items-center justify-center text-[#E82127] cursor-pointer"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg hover:bg-black/5 flex items-center justify-center text-[#E82127] cursor-pointer"
                         >
                           <Heart className="w-4 h-4 fill-current" />
                         </button>
@@ -282,39 +282,19 @@ export function CustomerExperienceSection({
           </div>
         </div>
 
-        {/* Global Delivery Gallery */}
-        <div className="space-y-6">
-          <h2 className="font-display text-2xl font-bold text-[#111318]">
-            {copy.experience.galleryTitle}
-          </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {gallery.map((item) => (
-              <figure
-                key={item.id}
-                className="bg-white rounded-2xl border border-black/8 overflow-hidden"
-              >
-                <div className="aspect-[4/3] bg-[#161920]">
-                  <ShowroomImage
-                    src={item.imageUrl}
-                    alt={`${item.title} — ${item.destination}`}
-                    fallbackTitle={item.modelName}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <figcaption className="p-4">
-                  <p className="font-display text-sm font-bold text-[#111318]">{item.title}</p>
-                  <p className="text-xs text-[#646A78] mt-0.5">
-                    {item.modelName} · {item.destination}
-                  </p>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
+        {/* Global Showroom & Delivery Gallery */}
+        <ShowroomGallerySection
+          gallery={gallery}
+          title={copy.experience.galleryTitle}
+          onSelectModel={(modelId) => {
+            onLoadSavedConfig(modelId);
+            document.getElementById('models')?.scrollIntoView({behavior: 'smooth'});
+          }}
+        />
 
         {/* FAQs + Moderated Customer Reviews */}
         <div className="grid lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-6 space-y-4">
+          <div className="min-w-0 lg:col-span-6 space-y-4">
             <h2 className="font-display text-2xl font-bold text-[#111318]">
               {copy.experience.faqTitle}
             </h2>
@@ -331,7 +311,7 @@ export function CustomerExperienceSection({
                       onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
                       className="w-full min-h-[48px] px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <span className="block text-[11px] font-medium text-[#646A78]">
                           {faq.category}
                         </span>
@@ -354,7 +334,7 @@ export function CustomerExperienceSection({
             </div>
           </div>
 
-          <div className="lg:col-span-6 space-y-4">
+          <div className="min-w-0 lg:col-span-6 space-y-4">
             <h2 className="font-display text-2xl font-bold text-[#111318]">
               {copy.experience.reviewsTitle}
             </h2>

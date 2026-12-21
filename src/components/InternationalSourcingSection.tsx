@@ -223,11 +223,11 @@ export function InternationalSourcingSection({
             <p className="text-sm text-[#525866] mt-2">{copy.sourcing.subtitle}</p>
           </div>
 
-          <div className="flex p-1 bg-[#EAEAED] rounded-xl self-start lg:self-auto">
+          <div className="flex flex-wrap sm:flex-nowrap p-1 bg-[#EAEAED] rounded-xl self-start lg:self-auto max-w-full">
             <button
               type="button"
               onClick={() => setPathway('local')}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] sm:min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
                 pathway === 'local'
                   ? 'bg-white text-[#111318] shadow-sm'
                   : 'text-[#525866] hover:text-[#111318]'
@@ -238,7 +238,7 @@ export function InternationalSourcingSection({
             <button
               type="button"
               onClick={() => setPathway('international')}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] sm:min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
                 pathway === 'international'
                   ? 'bg-white text-[#111318] shadow-sm'
                   : 'text-[#525866] hover:text-[#111318]'
@@ -254,7 +254,7 @@ export function InternationalSourcingSection({
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="lg:col-span-7 bg-white rounded-2xl border border-black/8 p-5 sm:p-7 space-y-5"
+            className="min-w-0 lg:col-span-7 bg-white rounded-2xl border border-black/8 p-4 sm:p-7 space-y-5"
           >
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
@@ -396,37 +396,37 @@ export function InternationalSourcingSection({
               </div>
             )}
 
-            <div className="grid sm:grid-cols-3 gap-3">
-              <label className="flex items-center gap-2 text-xs text-[#373B45] cursor-pointer">
+            <div className="grid sm:grid-cols-3 gap-2 sm:gap-3">
+              <label className="min-h-[44px] flex items-center gap-2.5 text-xs text-[#373B45] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={enquiryTopics.shipping}
                   onChange={(e) =>
                     setEnquiryTopics((prev) => ({...prev, shipping: e.target.checked}))
                   }
-                  className="rounded border-black/25"
+                  className="w-4 h-4 rounded border-black/25 shrink-0"
                 />
                 <span>Shipping Quote</span>
               </label>
-              <label className="flex items-center gap-2 text-xs text-[#373B45] cursor-pointer">
+              <label className="min-h-[44px] flex items-center gap-2.5 text-xs text-[#373B45] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={enquiryTopics.importDocs}
                   onChange={(e) =>
                     setEnquiryTopics((prev) => ({...prev, importDocs: e.target.checked}))
                   }
-                  className="rounded border-black/25"
+                  className="w-4 h-4 rounded border-black/25 shrink-0"
                 />
                 <span>Import Documentation</span>
               </label>
-              <label className="flex items-center gap-2 text-xs text-[#373B45] cursor-pointer">
+              <label className="min-h-[44px] flex items-center gap-2.5 text-xs text-[#373B45] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={enquiryTopics.deliveryTimeline}
                   onChange={(e) =>
                     setEnquiryTopics((prev) => ({...prev, deliveryTimeline: e.target.checked}))
                   }
-                  className="rounded border-black/25"
+                  className="w-4 h-4 rounded border-black/25 shrink-0"
                 />
                 <span>Delivery Estimate</span>
               </label>
@@ -572,7 +572,7 @@ export function InternationalSourcingSection({
           </form>
 
           {/* Right: Destination Delivery Guide + Indicative Landed Cost Estimator */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="min-w-0 lg:col-span-5 space-y-6">
             <div className="bg-white rounded-2xl border border-black/8 p-5 sm:p-6 space-y-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#5A606D]">

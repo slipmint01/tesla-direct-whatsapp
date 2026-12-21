@@ -86,10 +86,10 @@ service cloud.firestore {
       return entry is map
         && entry.keys().hasAll(['digits', 'displayPhone', 'deskName', 'supportPhone', 'guideNote'])
         && entry.keys().hasOnly(['digits', 'displayPhone', 'deskName', 'supportPhone', 'guideNote'])
-        && entry.digits is string && entry.digits.size() >= 7 && entry.digits.size() <= 16 && entry.digits.matches('^[1-9][0-9]{6,15}$')
-        && entry.displayPhone is string && entry.displayPhone.size() >= 7 && entry.displayPhone.size() <= 28
+        && entry.digits is string && (entry.digits == '' || (entry.digits.size() >= 7 && entry.digits.size() <= 16 && entry.digits.matches('^[1-9][0-9]{6,15}$')))
+        && entry.displayPhone is string && (entry.displayPhone == '' || (entry.displayPhone.size() >= 7 && entry.displayPhone.size() <= 28))
         && entry.deskName is string && entry.deskName.size() >= 2 && entry.deskName.size() <= 64
-        && entry.supportPhone is string && entry.supportPhone.size() >= 7 && entry.supportPhone.size() <= 28
+        && entry.supportPhone is string && (entry.supportPhone == '' || (entry.supportPhone.size() >= 7 && entry.supportPhone.size() <= 28))
         && entry.guideNote is string && entry.guideNote.size() >= 2 && entry.guideNote.size() <= 240;
     }
 
