@@ -57,7 +57,7 @@ import {
 } from './services/whatsappSettings';
 
 function isAdminPath(pathname: string): boolean {
-  const normalized = pathname.replace(/\/+$/, '');
+  const normalized = pathname.replace(/\/+$/, '').toLowerCase();
   return normalized === '/admin';
 }
 
